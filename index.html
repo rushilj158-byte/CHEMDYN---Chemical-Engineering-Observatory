@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHEMDYN // Chemical Engineering Observatory</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Times New Roman"', 'Times', 'Georgia', 'serif'],
+            sans: ['"Times New Roman"', 'Times', 'Georgia', 'serif'],
+            mono: ['"Times New Roman"', 'Times', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      font-family: "Times New Roman", Times, Georgia, serif !important;
+    }
+    html {
+      scroll-behavior: smooth;
+      background-color: #ffffff;
+      color: #0a0a0a;
+    }
+    body {
+      background-color: #ffffff;
+      color: #0a0a0a;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+    a, button, input, .research-drawer, .stage-frame, section, article {
+      transition: all 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .katex, .katex * {
+      font-family: KaTeX_Main, "Times New Roman", Times, serif !important;
+    }
+    #toc-sidebar {
+      width: 248px;
+      min-width: 248px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-right: 1px solid rgba(10, 10, 10, 0.14);
+      transition: width 0.38s cubic-bezier(0.16, 1, 0.3, 1), min-width 0.38s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s ease;
+    }
+    #toc-sidebar.collapsed {
+      width: 48px;
+      min-width: 48px;
+    }
+    #toc-sidebar.collapsed .toc-content {
+      display: none;
+    }
+    .stage-frame {
+      height: 450px;
+      border-radius: 18px;
+      background: radial-gradient(circle at 50% 38%, #ffffff 0%, #fafafa 62%, #f1f1f3 100%);
+      border: 1px solid rgba(10, 10, 10, 0.14);
+      border-top: 3px solid #dc2626;
+      box-shadow: 0 20px 50px -22px rgba(10, 10, 10, 0.16), 0 4px 16px -6px rgba(10, 10, 10, 0.06);
+    }
+    .stage-frame:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 28px 60px -20px rgba(220, 38, 38, 0.16), 0 8px 24px -8px rgba(10, 10, 10, 0.1);
+    }
+    .research-drawer {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(10, 10, 10, 0.15);
+      box-shadow: 0 14px 36px -18px rgba(10, 10, 10, 0.14);
+    }
+    .research-drawer:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 20px 44px -16px rgba(10, 10, 10, 0.2);
+    }
+    .pill-badge {
+      border-radius: 9999px;
+      border: 1px solid rgba(10, 10, 10, 0.18);
+      background: #ffffff;
+      box-shadow: 0 2px 8px -2px rgba(10, 10, 10, 0.06);
+    }
+    .action-pill {
+      border-radius: 9999px;
+      border: 1px solid #0a0a0a;
+      background: #ffffff;
+      box-shadow: 0 4px 14px -4px rgba(10, 10, 10, 0.12);
+    }
+    .action-pill:hover {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px -4px rgba(220, 38, 38, 0.35);
+    }
+    .eq-card {
+      border-radius: 14px;
+      border: 1px solid rgba(10, 10, 10, 0.14);
+      background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 24px -14px rgba(10, 10, 10, 0.1);
+    }
+    .quote-card {
+      border-left: 3px solid #0a0a0a;
+      border-radius: 0 12px 12px 0;
+      background: #fafafa;
+    }
+    .domain-reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .domain-reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .domain-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    .domain-canvas:active {
+      cursor: grabbing;
+    }
+    .crimson-rule {
+      border-left: 2px solid #dc2626;
+      transition: border-color 0.3s ease, padding-left 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .crimson-rule:hover {
+      padding-left: 1.5rem;
+    }
+    /* Delta Perimeter Observer & Left Overlay Drawer */
+    #delta-observer {
+      position: fixed;
+      z-index: 60;
+      width: 48px;
+      height: 48px;
+      cursor: pointer;
+      user-select: none;
+      filter: drop-shadow(0 8px 18px rgba(10, 10, 10, 0.2));
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), filter 0.28s ease;
+    }
+    #delta-observer:hover {
+      transform: scale(1.12);
+      filter: drop-shadow(0 10px 22px rgba(220, 38, 38, 0.32));
+    }
+    #delta-speech {
+      position: absolute;
+      white-space: nowrap;
+      background: #0a0a0a;
+      color: #ffffff;
+      border: 1px solid #dc2626;
+      border-radius: 9999px;
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      box-shadow: 0 8px 20px -4px rgba(220, 38, 38, 0.45);
+      opacity: 0;
+      transform: translateY(4px);
+      pointer-events: none;
+      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #delta-speech.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    #delta-sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 10, 10, 0.32);
+      backdrop-filter: blur(4px);
+      z-index: 65;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #delta-sidebar-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #delta-sidebar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      bottom: 12px;
+      width: calc(100% - 24px);
+      max-width: 446px;
+      background: #ffffff;
+      border: 1px solid rgba(10, 10, 10, 0.18);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px -12px rgba(10, 10, 10, 0.28);
+      z-index: 70;
+      transform: translateX(calc(-100% - 24px));
+      transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+    }
+    #delta-sidebar.open {
+      transform: translateX(0);
+    }
+    @keyframes msgSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .delta-msg-enter {
+      animation: msgSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #ffffff;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #0a0a0a;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #dc2626;
+    }
+  </style>
+</head>
+<body class="bg-white text-black antialiased selection:bg-red-600 selection:text-white">
+
+  <!-- Top Sticky Observatory Telemetry & Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-black/15">
+    <div class="max-w-[1600px] mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <span class="inline-block w-3 h-3 bg-red-600 rounded-full shadow-sm"></span>
+        <div>
+          <h1 class="text-lg md:text-xl font-bold tracking-tight uppercase text-black leading-none">
+            CHEMDYN <span class="text-red-600 font-normal">//</span> Chemical Engineering Observatory
+          </h1>
+          <p class="text-xs text-black/75 mt-1 tracking-wide">
+            Rushil Jilla - Independent Researcher <span class="text-red-600 mx-1">·</span> Unified Continuum Mechanics, Molecular Thermodynamics, Transport &amp; Process Systems Archive
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 text-xs">
+        <div class="pill-badge px-3.5 py-1.5">
+          <span class="text-black/60 uppercase">Principal:</span>
+          <span class="font-bold text-black">Rushil Jilla - Independent Researcher</span>
+        </div>
+        <div class="pill-badge px-3.5 py-1.5">
+          <span class="text-black/60 uppercase">Domains:</span>
+          <span class="font-bold text-black">XI / XI</span>
+        </div>
+        <div class="pill-badge px-3.5 py-1.5">
+          <span class="text-black/60 uppercase">State:</span>
+          <span class="font-bold text-red-600">NON-EQUILIBRIUM FLUX</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Wrapper -->
+  <div class="max-w-[1600px] mx-auto flex items-start relative">
+
+    <!-- Left Slim Collapsible Table of Contents -->
+    <aside id="toc-sidebar" class="sticky top-[61px] h-[calc(100vh-61px)] z-30 flex flex-col">
+      <div class="px-3 py-2.5 border-b border-black/10 flex items-center justify-between">
+        <span class="toc-content text-xs font-bold uppercase tracking-wider text-black">Index</span>
+        <button id="toc-toggle" type="button" class="action-pill text-xs font-bold px-2.5 py-0.5 text-black">
+          <span id="toc-state-label">Minimize</span>
+        </button>
+      </div>
+
+      <nav class="toc-content overflow-y-auto p-3 space-y-3 text-xs leading-snug">
+        <div>
+          <a href="#domain-1" class="font-bold text-black hover:text-red-600 block">I. Applied Mathematics &amp; Chemistry</a>
+          <ul class="pl-2.5 mt-1 space-y-0.5 border-l border-red-600 text-black/80">
+            <li><a href="#d1-math" class="hover:text-red-600">ODEs, PDEs &amp; Spectral Transforms</a></li>
+            <li><a href="#d1-chem" class="hover:text-red-600">Molecular Structure &amp; Analytics</a></li>
+          </ul>
+        </div>
+        <div>
+          <a href="#domain-2" class="font-bold text-black hover:text-red-600 block">II. Material &amp; Energy Balances</a>
+          <ul class="pl-2.5 mt-1 space-y-0.5 border-l border-red-600 text-black/80">
+            <li><a href="#d2-meb" class="hover:text-red-600">Recycle, Purge &amp; Extent</a></li>
+            <li><a href="#d2-thermo" class="hover:text-red-600">Psychrometrics &amp; Adiabatic Flame</a></li>
+          </ul>
+        </div>
+        <div>
+          <a href="#domain-3" class="font-bold text-black hover:text-red-600 block">III. Chemical Thermodynamics</a>
+          <ul class="pl-2.5 mt-1 space-y-0.5 border-l border-red-600 text-black/80">
+            <li><a href="#d3-eos" class="hover:text-red-600">Cubic EOS, Fugacity &amp; Exergy</a></li>
+            <li><a href="#d3-vle" class="hover:text-red-600">Activity Models, VLE &amp; Equilibria</a></li>
+          </ul>
+        </div>
+        <div>
+          <a href="#domain-4" class="font-bold text-black hover:text-red-600 block">IV. Transport Phenomena</a>
+          <ul class="pl-2.5 mt-1 space-y-0.5 border-l border-red-600 text-black/80">
+            <li><a href="#d4-mom" class="hover:text-red-600">Navier-Stokes, Ergun &amp; Rheology</a></li>
+            <li><a href="#d4-heatmass" class="hover:text-red-600">Conduction, Convection &amp; Fick Diffusion</a></li>
+          </ul>
+        </div>
+        <div>
+          <a href="#domain-5" class="font-bold text-black hover:text-red-600 block">V. Separation Processes</a>
+          <ul class="pl-2.5 mt-1 space-y-0.5 border-l border-red-600 text-black/80">
+            <li><a href="#d5-stage" class="hover:text-red-600">Distillation, Absorption &amp; LLE</a></li>
+            <li><a href="#d5-rate" class="hover:text-red-600">Membranes, Adsorption &amp; Crystals</a></li>
+          </ul>
+        </div>
+        <div>
+          <a href="#domain-6" class="font-bold text-black hover:text-red-600 block">VI. Reaction Engineering</a>
+          <ul class="pl-2.5 mt-1 space-y-0.5 border-l border-red-600 text-black/80">
+            <li><a href="#d6-ideal" class="hover:text-red-600">Kinetics, CSTR, PFR &amp; Runaway</a></li>
+            <li><a href="#d6-cat" class="hover:text-red-600">LHHW Catalysis, Thiele &amp; RTD</a></li>
+          </ul>
+        </div>
+        <div>
+          <a href="#domain-7" class="font-bold text-black hover:text-red-600 block">VII. Process Dynamics &amp; Control</a>
+          <ul class="pl-2.5 mt-1 space-y-0.5 border-l border-red-600 text-black/80">
+            <li><a href="#d7-pid" class="hover:text-red-600">Transfer Functions &amp; PID Stability</a></li>
+            <li><a href="#d7-mpc" class="hover:text-red-600">Feedforward, RGA &amp; MPC</a></li>
+          </ul>
+        </div>
+        <div>
+          <a href="#domain-8" class="font-bold text-black hover:text-red-600 block">VIII. Design, Economics &amp; Optimization</a>
+          <ul class="pl-2.5 mt-1 space-y-0.5 border-l border-red-600 text-black/80">
+            <li><a href="#d8-pinch" class="hover:text-red-600">Flowsheets &amp; Pinch Integration</a></li>
+            <li><a href="#d8-econ" class="hover:text-red-600">CAPEX/OPEX, NPV &amp; MINLP</a></li>
+          </ul>
+        </div>
+        <div>
+          <a href="#domain-9" class="font-bold text-black hover:text-red-600 block">IX. Safety, Ethics &amp; Sustainability</a>
+          <ul class="pl-2.5 mt-1 space-y-0.5 border-l border-red-600 text-black/80">
+            <li><a href="#d9-hazop" class="hover:text-red-600">Dispersion, BLEVE, DIERS &amp; LOPA</a></li>
+            <li><a href="#d9-env" class="hover:text-red-600">Scrubbers, LCA &amp; AIChE Ethics</a></li>
+          </ul>
+        </div>
+        <div>
+          <a href="#domain-10" class="font-bold text-black hover:text-red-600 block">X. Experimental Unit Operations</a>
+          <ul class="pl-2.5 mt-1 space-y-0.5 border-l border-red-600 text-black/80">
+            <li><a href="#d10-lab" class="hover:text-red-600">Pilot Columns, DOE &amp; Error Propagation</a></li>
+          </ul>
+        </div>
+        <div>
+          <a href="#domain-11" class="font-bold text-black hover:text-red-600 block">XI. Specialized Frontiers</a>
+          <ul class="pl-2.5 mt-1 space-y-0.5 border-l border-red-600 text-black/80">
+            <li><a href="#d11-bio" class="hover:text-red-600">Bioprocess, Polymers &amp; Electrochemistry</a></li>
+            <li><a href="#d11-nano" class="hover:text-red-600">Semiconductors, MOFs &amp; Digital Twins</a></li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content Column -->
+    <main class="flex-1 min-w-0 px-5 md:px-10 py-8 space-y-16">
+
+      <!-- Dual Independently Minimizable Research Drawers -->
+      <section aria-label="Analytical Research Drawers" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Drawer I -->
+        <div class="research-drawer bg-white">
+          <div class="px-5 py-3 border-b border-black/15 flex items-center justify-between bg-black text-white">
+            <span class="text-xs font-bold uppercase tracking-wider">Research Drawer I — Canonical Conservation &amp; Constitutive Laws</span>
+            <button type="button" data-drawer-toggle="drawer-1-body" class="drawer-toggle rounded-full text-xs px-3 py-0.5 border border-white/70 text-white hover:bg-red-600 hover:border-red-600">
+              Minimize
+            </button>
+          </div>
+          <div id="drawer-1-body" class="drawer-body p-5 space-y-3.5 text-sm leading-relaxed">
+            <p class="text-black">
+              Every macroscopic chemical process emerges from the simultaneous coupling of conserved extensive densities—total mass, linear momentum, total energy, and individual chemical species—closed by non-equilibrium constitutive relations and local thermodynamic equilibrium manifolds.
+            </p>
+            <div class="eq-card p-3.5 text-xs overflow-x-auto">
+              $$\frac{\partial (\rho \psi)}{\partial t} + \nabla \cdot (\rho \mathbf{v} \psi) = -\nabla \cdot \mathbf{J}_{\psi} + \sigma_{\psi}$$
+              <p class="mt-2 text-black/80">
+                General Cauchy balance governing scalar/vector density $\psi \in \{1, \mathbf{v}, \hat{u}+\frac{1}{2}v^2, \omega_i\}$, diffusive flux tensor $\mathbf{J}_{\psi}$, and volumetric generation source $\sigma_{\psi}$.
+              </p>
+            </div>
+            <p class="text-xs text-black/75">
+              <strong>Primary Reference:</strong> Bird, R. B., Stewart, W. E., &amp; Lightfoot, E. N. <em>Transport Phenomena</em>, 2nd ed., John Wiley &amp; Sons, 2007.
+            </p>
+          </div>
+        </div>
+
+        <!-- Drawer II -->
+        <div class="research-drawer bg-white">
+          <div class="px-5 py-3 border-b border-black/15 flex items-center justify-between bg-black text-white">
+            <span class="text-xs font-bold uppercase tracking-wider">Research Drawer II — Interactive Arrhenius &amp; Damköhler Computation</span>
+            <button type="button" data-drawer-toggle="drawer-2-body" class="drawer-toggle rounded-full text-xs px-3 py-0.5 border border-white/70 text-white hover:bg-red-600 hover:border-red-600">
+              Minimize
+            </button>
+          </div>
+          <div id="drawer-2-body" class="drawer-body p-5 space-y-3.5 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <label class="block rounded-xl border border-black/15 bg-zinc-50/70 p-2.5">
+                <span class="block font-bold uppercase text-black/80">Temperature $T$ (K)</span>
+                <input id="sim-temp" type="number" value="465" min="250" max="1200" step="5" class="mt-1 w-full bg-transparent border-b border-black/30 focus:outline-none focus:border-red-600 font-bold text-sm" />
+              </label>
+              <label class="block rounded-xl border border-black/15 bg-zinc-50/70 p-2.5">
+                <span class="block font-bold uppercase text-black/80">Activation $E_a$ (J/mol)</span>
+                <input id="sim-ea" type="number" value="68500" min="10000" max="200000" step="500" class="mt-1 w-full bg-transparent border-b border-black/30 focus:outline-none focus:border-red-600 font-bold text-sm" />
+              </label>
+              <label class="block rounded-xl border border-black/15 bg-zinc-50/70 p-2.5">
+                <span class="block font-bold uppercase text-black/80">Space Time $\tau$ (s)</span>
+                <input id="sim-tau" type="number" value="14" min="0.5" max="300" step="0.5" class="mt-1 w-full bg-transparent border-b border-black/30 focus:outline-none focus:border-red-600 font-bold text-sm" />
+              </label>
+            </div>
+            <div class="eq-card grid grid-cols-3 gap-3 text-xs p-3">
+              <div>
+                <span class="text-black/65 block uppercase">Rate Constant $k(T)$</span>
+                <span id="sim-k-out" class="font-bold text-sm text-black">—</span>
+              </div>
+              <div>
+                <span class="text-black/65 block uppercase">Damköhler $\text{Da}_I$</span>
+                <span id="sim-da-out" class="font-bold text-sm text-red-600">—</span>
+              </div>
+              <div>
+                <span class="text-black/65 block uppercase">Ideal PFR Conversion $X_A$</span>
+                <span id="sim-conv-out" class="font-bold text-sm text-black">—</span>
+              </div>
+            </div>
+            <p class="text-xs text-black/75">
+              Evaluates $k(T) = A \exp(-E_a / RT)$ with $A = 2.4 \times 10^7\text{ s}^{-1}$, first-order Damköhler number $\text{Da}_I = k\tau$, and plug-flow conversion $X_A = 1 - \exp(-\text{Da}_I)$.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- DOMAIN I: APPLIED MATHEMATICS & CHEMISTRY                              -->
+      <!-- ===================================================================== -->
+      <article id="domain-1" class="space-y-8 pt-6 border-t border-black/20">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-red-600">Domain I</span>
+            <h2 class="text-2xl md:text-3xl font-bold text-black mt-1">Applied Engineering Mathematics &amp; Molecular Chemistry Foundations</h2>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" data-scene-trigger="0" data-mode="eigen" class="action-pill text-xs px-4 py-1.5 font-bold">
+              Perturb Eigen-Manifold
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Viewpoint 1 -->
+        <div class="stage-frame relative overflow-hidden">
+          <canvas class="domain-canvas" data-domain="0"></canvas>
+          <div class="pill-badge absolute bottom-3.5 left-3.5 px-3.5 py-1.5 text-xs">
+            <span class="font-bold text-red-600">FIG 1.1</span> — Coupled Sturm-Liouville Spectral Knot &amp; Simplicial Discretization Mesh (Drag to Orbit)
+          </div>
+        </div>
+
+        <!-- Monograph 1A -->
+        <section id="d1-math" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">1.1 Differential Operators, Spectral Transforms, and Stiff Numerical Integration in Continuum Systems</h3>
+          <p class="text-base leading-relaxed text-black">
+            The mathematical architecture of chemical engineering rests upon coupled systems of ordinary differential equations (ODEs) and parabolic, elliptic, or hyperbolic partial differential equations (PDEs) formulated over curvilinear domains. When transient convective-diffusive transport interacts with nonlinear Arrhenius source terms, the resulting Jacobian matrix exhibits eigenvalue spectra spanning eight or more orders of magnitude—a pathology termed <em>stiffness</em>. Explicit Runge-Kutta integrators suffer catastrophic numerical instability unless step sizes are restricted below the fastest chemical relaxation time scale, necessitating implicit Rosenbrock, backward differentiation formula (BDF), or finite-element Petrov-Galerkin discretizations. Simultaneously, linear operator theory via Sturm-Liouville eigenfunction expansions, Laplace transforms, and Fourier spectral decompositions converts boundary-value problems into algebraic resolvent equations in the complex $s$-plane.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “The mathematical formulation of physical laws in chemical engineering almost invariably leads to nonlinear boundary-value problems whose analytical tractability depends upon asymptotic perturbation and spectral decomposition.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Neal R. Amundson, <em>Mathematical Methods in Chemical Engineering</em> (1966)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$\mathcal{L}[u] = -\frac{d}{dx}\left(p(x)\frac{du}{dx}\right) + q(x)u = \lambda w(x)u, \qquad \mathcal{F}\{f(t)\}(\omega) = \int_{-\infty}^{\infty} f(t)e^{-i\omega t}\,dt, \qquad \mathbf{y}_{n+1} = \mathbf{y}_n + h \sum_{i=1}^{s} b_i \mathbf{f}(t_n + c_i h, \mathbf{Y}_i)$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Amundson, N. R. <em>Mathematical Methods in Chemical Engineering: Matrices and Their Application</em>. Prentice-Hall, 1966.</li>
+              <li>Rice, R. G., &amp; Do, D. D. <em>Applied Mathematics and Modeling for Chemical Engineers</em>. 2nd ed., John Wiley &amp; Sons, 2012.</li>
+              <li>Hairer, E., &amp; Wanner, G. <em>Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems</em>. 2nd ed., Springer, 1996.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Monograph 1B -->
+        <section id="d1-chem" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">1.2 Quantum Statistical Mechanics, Transition-State Orbitals, and Chromatographic Partitioning</h3>
+          <p class="text-base leading-relaxed text-black">
+            Macroscopic constitutive properties—heat capacities, virial coefficients, spectroscopic absorption cross sections, and elementary rate constants—originate in the quantized electronic, vibrational, rotational, and translational energy manifolds of individual molecules. Through canonical ensemble partition functions $Q(N,V,T)$, statistical mechanics bridges molecular potential energy surfaces with macroscopic Helmholtz and Gibbs free energies. In organic and inorganic synthesis pathways, frontier molecular orbital (FMO) symmetry dictates stereoselectivity and activation barriers, while analytical verification relies upon multi-stage chromatographic elution theory (van Deemter plate height dispersion) coupled with quadrupole and time-of-flight mass spectrometry.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “Statistical mechanics provides the rigorous deductive bridge between the quantum-mechanical eigenvalues of isolated molecules and the thermodynamic potentials of macroscopic phases.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Donald A. McQuarrie, <em>Statistical Mechanics</em> (2000)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$Z = \sum_{j} g_j \exp\!\left(-\frac{E_j}{k_B T}\right), \qquad A = -k_B T \ln Q(N,V,T), \qquad H_{\text{HETP}} = A_{\text{eddy}} + \frac{B_{\text{long}}}{u_0} + C_{\text{mass}} u_0$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>McQuarrie, D. A. <em>Statistical Mechanics</em>. University Science Books, 2000.</li>
+              <li>Atkins, P., &amp; de Paula, J. <em>Atkins’ Physical Chemistry</em>. 11th ed., Oxford University Press, 2018.</li>
+              <li>Skoog, D. A., Holler, F. J., &amp; Crouch, S. R. <em>Principles of Instrumental Analysis</em>. 7th ed., Cengage Learning, 2017.</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- ===================================================================== -->
+      <!-- DOMAIN II: MATERIAL & ENERGY BALANCES                                 -->
+      <!-- ===================================================================== -->
+      <article id="domain-2" class="space-y-8 pt-6 border-t border-black/20">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-red-600">Domain II</span>
+            <h2 class="text-2xl md:text-3xl font-bold text-black mt-1">Material &amp; Energy Balances in Multi-Unit Reactive Networks</h2>
+          </div>
+          <button type="button" data-scene-trigger="1" data-mode="recycle" class="action-pill text-xs px-4 py-1.5 font-bold">
+            Excite Recycle &amp; Purge Loop
+          </button>
+        </div>
+
+        <!-- 3D Viewpoint 2 -->
+        <div class="stage-frame relative overflow-hidden">
+          <canvas class="domain-canvas" data-domain="1"></canvas>
+          <div class="pill-badge absolute bottom-3.5 left-3.5 px-3.5 py-1.5 text-xs">
+            <span class="font-bold text-red-600">FIG 2.1</span> — Coupled Reactor-Separator Recycle &amp; Inert Purge Topology (Drag to Orbit)
+          </div>
+        </div>
+
+        <!-- Monograph 2A -->
+        <section id="d2-meb" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">2.1 Degree-of-Freedom Analysis, Stoichiometric Subspaces, and Recycle-Purge Accumulation</h3>
+          <p class="text-base leading-relaxed text-black">
+            Industrial chemical complexes operate far from single-pass stoichiometry; incomplete single-pass conversion necessitates unreacted feed recovery via separation trains and recycle loops. When non-condensable or non-reactive trace impurities enter with fresh feed, closed recycle loops exhibit unbounded inventory accumulation unless a continuous purge stream bleeds inerts at a rate exactly matching their net ingress. Rigorous degree-of-freedom accounting ($N_{\text{DOF}} = N_{\text{unknowns}} - N_{\text{indep. balances}} - N_{\text{relations}}$) across nested system boundaries—overall plant, mixing junction, reactor, separator, and splitter—ensures well-posedness prior to sequential modular or equation-oriented tearing convergence.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “A recycle stream without a purge for non-reactive components entering the feed renders a steady-state material balance physically impossible.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Richard M. Felder, Ronald W. Rousseau, &amp; Lisa G. Bullard, <em>Elementary Principles of Chemical Processes</em> (2016)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$\frac{dN_i}{dt} = \dot{N}_{i,\text{in}} - \dot{N}_{i,\text{out}} + \sum_{r=1}^{R} \nu_{ir} \dot{\xi}_r, \qquad X_{\text{overall}} = \frac{\dot{N}_{A,\text{fresh}} - \dot{N}_{A,\text{net out}}}{\dot{N}_{A,\text{fresh}}}, \qquad S_{D/U} = \frac{\dot{N}_{D,\text{formed}}}{\dot{N}_{U,\text{formed}}}$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Felder, R. M., Rousseau, R. W., &amp; Bullard, L. G. <em>Elementary Principles of Chemical Processes</em>. 4th ed., John Wiley &amp; Sons, 2016.</li>
+              <li>Himmelblau, D. M., &amp; Riggs, J. B. <em>Basic Principles and Calculations in Chemical Engineering</em>. 8th ed., Prentice Hall, 2012.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Monograph 2B -->
+        <section id="d2-thermo" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">2.2 Psychrometric Envelopes, Hypothetical Enthalpy Paths, and Adiabatic Flame Temperatures</h3>
+          <p class="text-base leading-relaxed text-black">
+            Because enthalpy is an exact state function ($d\hat{H}$ is path-independent), multi-phase reactive energy balances are evaluated along convenient hypothetical reference paths connecting reactants at arbitrary inlet conditions to standard reference states ($298.15\text{ K}, 1\text{ bar}$) via sensible heat integrals and phase transitions, executing the standard enthalpy of reaction $\Delta \hat{H}_{\text{rxn}}^\circ$, and heating products to outlet conditions. In high-temperature combustion and synthesis-gas reforming, setting net shaft work and heat duty to zero ($\dot{Q} = \dot{W}_s = 0$) defines the adiabatic flame temperature—an upper thermodynamic ceiling constrained further by endothermic high-temperature dissociation equilibria ($\text{CO}_2 \rightleftharpoons \text{CO} + \frac{1}{2}\text{O}_2$).
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “Because enthalpy is a state property, any convenient path between initial and final states yields the exact same enthalpy change.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Stanley I. Sandler, <em>Chemical, Biochemical, and Engineering Thermodynamics</em> (2017)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$\dot{Q} - \dot{W}_s = \sum_{\text{out}} \dot{n}_i \hat{H}_i - \sum_{\text{in}} \dot{n}_i \hat{H}_i + \sum_{r=1}^{R} \dot{\xi}_r \Delta \hat{H}_{\text{rxn},r}^\circ(T_{\text{ref}}) = 0 \implies \int_{T_{\text{ref}}}^{T_{\text{ad}}} \sum_{\text{prod}} n_i C_{p,i}(T)\,dT = -\Delta H_{\text{rxn}}^\circ$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Sandler, S. I. <em>Chemical, Biochemical, and Engineering Thermodynamics</em>. 5th ed., John Wiley &amp; Sons, 2017.</li>
+              <li>Turns, S. R. <em>An Introduction to Combustion: Concepts and Applications</em>. 3rd ed., McGraw-Hill, 2011.</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- ===================================================================== -->
+      <!-- DOMAIN III: CHEMICAL ENGINEERING THERMODYNAMICS                       -->
+      <!-- ===================================================================== -->
+      <article id="domain-3" class="space-y-8 pt-6 border-t border-black/20">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-red-600">Domain III</span>
+            <h2 class="text-2xl md:text-3xl font-bold text-black mt-1">Chemical Engineering Thermodynamics &amp; Multi-Phase Equilibria</h2>
+          </div>
+          <button type="button" data-scene-trigger="2" data-mode="critical" class="action-pill text-xs px-4 py-1.5 font-bold">
+            Traverse Critical Opalescence Dome
+          </button>
+        </div>
+
+        <!-- 3D Viewpoint 3 -->
+        <div class="stage-frame relative overflow-hidden">
+          <canvas class="domain-canvas" data-domain="2"></canvas>
+          <div class="pill-badge absolute bottom-3.5 left-3.5 px-3.5 py-1.5 text-xs">
+            <span class="font-bold text-red-600">FIG 3.1</span> — Liquid-Vapor Coexistence Dome, Spinodal Envelope &amp; Critical Point (Drag to Orbit)
+          </div>
+        </div>
+
+        <!-- Monograph 3A -->
+        <section id="d3-eos" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">3.1 Cubic Equations of State, Residual Departure Functions, and Exergy Destruction</h3>
+          <p class="text-base leading-relaxed text-black">
+            Near the vapor-liquid critical locus or under supercritical extraction pressures, ideal-gas postulates collapse due to finite molecular covolume and anisotropic dispersive attractions. Cubic equations of state—specifically Soave-Redlich-Kwong (SRK) and Peng-Robinson (PR)—parameterize attractive cohesion $a(T,\omega)$ via acentric factor correlations and repulsive volume $b$, enabling analytical integration of departure functions for enthalpy and entropy. Pairing the First and Second Laws yields Gouy-Stodola exergy balances, quantifying thermodynamic irreversibility ($\dot{W}_{\text{lost}} = T_0 \dot{S}_{\text{gen}}$) across power cycles, cryogenic Linde-Hampson liquefiers, and throttling valves.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “The second law of thermodynamics states that entropy is produced in every real process; exergy analysis locates and quantifies the exact thermodynamic price of that irreversibility.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— J. M. Smith, H. C. Van Ness, M. M. Abbott, &amp; M. T. Swihart, <em>Introduction to Chemical Engineering Thermodynamics</em> (2018)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$P = \frac{RT}{V - b} - \frac{a(T)}{V(V + b) + b(V - b)}, \qquad \ln \hat{\phi}_i = \frac{1}{RT}\int_{V}^{\infty} \left[\left(\frac{\partial P}{\partial n_i}\right)_{T,V,n_{j\neq i}} - \frac{RT}{V}\right]dV - \ln Z, \qquad \dot{E}_x = \dot{m}\left[(H - H_0) - T_0(S - S_0)\right]$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Smith, J. M., Van Ness, H. C., Abbott, M. M., &amp; Swihart, M. T. <em>Introduction to Chemical Engineering Thermodynamics</em>. 8th ed., McGraw-Hill, 2018.</li>
+              <li>Peng, D.-Y., &amp; Robinson, D. B. “A New Two-Constant Equation of State.” <em>Industrial &amp; Engineering Chemistry Fundamentals</em>, vol. 15, no. 1, 1976, pp. 59–64.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Monograph 3B -->
+        <section id="d3-vle" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">3.2 Excess Gibbs Energy Models, Isothermal/Isobaric VLE, and Multi-Reaction Equilibria</h3>
+          <p class="text-base leading-relaxed text-black">
+            In strongly non-ideal liquid mixtures—such as hydrogen-bonding alcohols, electrolytes, or partially miscible hydrocarbons—local composition excess Gibbs energy models (Wilson, NRTL, UNIQUAC, and group-contribution UNIFAC) govern liquid-phase activity coefficients $\gamma_i$ subject to the Gibbs-Duhem differential consistency constraint. Equating chemical potentials ($\mu_i^\alpha = \mu_i^\beta$) translates directly into isofugacity ($\hat{f}_i^V = \hat{f}_i^L$), predicting homogeneous and heterogeneous azeotropes where $y_i = x_i$ and relative volatility collapses to unity. In reactive mixtures, minimizing total Gibbs free energy subject to elemental abundance conservation determines simultaneous equilibrium compositions via the van ’t Hoff relation.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “All of phase-equilibrium thermodynamics reduces to a single deceptively simple criterion: at uniform temperature and pressure, the fugacity of every component must be identical in all coexisting phases.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— John M. Prausnitz, Rudiger N. Lichtenthaler, &amp; Edmundo Gomes de Azevedo, <em>Molecular Thermodynamics of Fluid-Phase Equilibria</em> (1999)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$y_i \hat{\phi}_i^V P = x_i \gamma_i f_i^{\circ L} \exp\!\left(\frac{V_i^L(P - P_i^{\text{sat}})}{RT}\right), \qquad \sum_i x_i d\ln\gamma_i = 0, \qquad \frac{d\ln K_a}{dT} = \frac{\Delta H^\circ(T)}{RT^2}$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Prausnitz, J. M., Lichtenthaler, R. N., &amp; de Azevedo, E. G. <em>Molecular Thermodynamics of Fluid-Phase Equilibria</em>. 3rd ed., Prentice Hall, 1999.</li>
+              <li>Tester, J. W., &amp; Modell, M. <em>Thermodynamics and Its Applications</em>. 3rd ed., Prentice Hall, 1997.</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- ===================================================================== -->
+      <!-- DOMAIN IV: TRANSPORT PHENOMENA                                        -->
+      <!-- ===================================================================== -->
+      <article id="domain-4" class="space-y-8 pt-6 border-t border-black/20">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-red-600">Domain IV</span>
+            <h2 class="text-2xl md:text-3xl font-bold text-black mt-1">Transport Phenomena: Momentum, Heat &amp; Mass Transfer</h2>
+          </div>
+          <button type="button" data-scene-trigger="3" data-mode="turbulent" class="action-pill text-xs px-4 py-1.5 font-bold">
+            Excite Helical Boundary Vortex
+          </button>
+        </div>
+
+        <!-- 3D Viewpoint 4 -->
+        <div class="stage-frame relative overflow-hidden">
+          <canvas class="domain-canvas" data-domain="3"></canvas>
+          <div class="pill-badge absolute bottom-3.5 left-3.5 px-3.5 py-1.5 text-xs">
+            <span class="font-bold text-red-600">FIG 4.1</span> — Cylindrical Conduit Viscous Sublayer &amp; Helical Convective Streamlines (Drag to Orbit)
+          </div>
+        </div>
+
+        <!-- Monograph 4A -->
+        <section id="d4-mom" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">4.1 Navier-Stokes Tensor Mechanics, Packed-Bed Ergun Hydraulics, and Non-Newtonian Rheology</h3>
+          <p class="text-base leading-relaxed text-black">
+            Momentum transport in Newtonian continua is governed by the Cauchy momentum equation closed with Stokes’ constitutive stress tensor, yielding the incompressible Navier-Stokes PDEs. Above critical Reynolds numbers ($\text{Re} > 2100$ in smooth conduits), inertial instabilities cascade into turbulent eddies modeled via Reynolds-Averaged Navier-Stokes (RANS) eddy viscosity and Colebrook-White friction correlations. Across packed catalytic beds, the Ergun equation superposes viscous Blake-Kozeny drag and inertial Burke-Plummer kinetic losses, whereas polymeric melts and slurries require power-law, Bingham viscoplastic, or Herschel-Bulkley constitutive stress models.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “The transport of momentum, energy, and mass share an underlying tensorial unity; understanding one mechanism illuminates the mathematical structure of the other two.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— R. Byron Bird, Warren E. Stewart, &amp; Edwin N. Lightfoot, <em>Transport Phenomena</em> (2007)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$\rho\left(\frac{\partial \mathbf{v}}{\partial t} + \mathbf{v}\cdot\nabla\mathbf{v}\right) = -\nabla P + \mu \nabla^2 \mathbf{v} + \rho \mathbf{g}, \qquad \frac{\Delta P}{L} = \frac{150\mu v_0 (1-\varepsilon)^2}{D_p^2 \varepsilon^3} + \frac{1.75\rho v_0^2 (1-\varepsilon)}{D_p \varepsilon^3}, \qquad \tau_{yx} = \tau_0 + K\left|\frac{dv_x}{dy}\right|^{n-1}\frac{dv_x}{dy}$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Bird, R. B., Stewart, W. E., &amp; Lightfoot, E. N. <em>Transport Phenomena</em>. 2nd ed., John Wiley &amp; Sons, 2007.</li>
+              <li>Deen, W. M. <em>Analysis of Transport Phenomena</em>. 2nd ed., Oxford University Press, 2011.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Monograph 4B -->
+        <section id="d4-heatmass" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">4.2 Conjugate Conduction-Convection-Radiation, Exchanger NTU Synthesis, and Stefan-Maxwell Diffusion</h3>
+          <p class="text-base leading-relaxed text-black">
+            Thermal energy transport couples Fourier conduction in solid walls (including fin efficiency and critical insulation radius $r_c = k/h$), boundary-layer forced and natural convection ($\text{Nu} = f(\text{Re},\text{Pr},\text{Gr})$), nucleate/film boiling curves, and Stefan-Boltzmann radiative view factors. Industrial shell-and-tube exchangers are sized via log-mean temperature difference correction factors ($F_T$) or effectiveness-NTU ($\varepsilon\text{-NTU}$) relations accounting for fouling resistances ($R_f$). Simultaneously, molecular and convective mass transfer obey Fick’s laws, Stefan flow through stagnant films, Knudsen pore diffusion, and the Chilton-Colburn $j_H = j_D = f/2$ transport analogy across two-film phase boundaries.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “The Chilton-Colburn analogy stands as one of the most powerful unifying correlations in engineering, linking fluid friction directly to convective heat and mass transfer coefficients.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Theodore L. Bergman, Adrienne S. Lavine, Frank P. Incropera, &amp; David P. DeWitt, <em>Fundamentals of Heat and Mass Transfer</em> (2017)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$\frac{1}{U_o A_o} = \frac{1}{h_i A_i} + \frac{R_{f,i}}{A_i} + \frac{\ln(r_o/r_i)}{2\pi k L} + \frac{R_{f,o}}{A_o} + \frac{1}{h_o A_o}, \qquad \mathbf{N}_A = -c\mathcal{D}_{AB}\nabla x_A + x_A(\mathbf{N}_A + \mathbf{N}_B), \qquad j_H = \text{St}_H \text{Pr}^{2/3} = \text{St}_M \text{Sc}^{2/3} = j_D$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Bergman, T. L., et al. <em>Fundamentals of Heat and Mass Transfer</em>. 8th ed., John Wiley &amp; Sons, 2017.</li>
+              <li>Cussler, E. L. <em>Diffusion: Mass Transfer in Fluid Systems</em>. 3rd ed., Cambridge University Press, 2009.</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- ===================================================================== -->
+      <!-- DOMAIN V: SEPARATION PROCESSES (UNIT OPERATIONS)                      -->
+      <!-- ===================================================================== -->
+      <article id="domain-5" class="space-y-8 pt-6 border-t border-black/20">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-red-600">Domain V</span>
+            <h2 class="text-2xl md:text-3xl font-bold text-black mt-1">Separation Processes &amp; Equilibrium-Staged Unit Operations</h2>
+          </div>
+          <button type="button" data-scene-trigger="4" data-mode="reflux" class="action-pill text-xs px-4 py-1.5 font-bold">
+            Modulate Tray Reflux Cascade
+          </button>
+        </div>
+
+        <!-- 3D Viewpoint 5 -->
+        <div class="stage-frame relative overflow-hidden">
+          <canvas class="domain-canvas" data-domain="4"></canvas>
+          <div class="pill-badge absolute bottom-3.5 left-3.5 px-3.5 py-1.5 text-xs">
+            <span class="font-bold text-red-600">FIG 5.1</span> — Countercurrent Fractionating Column with Rectifying, Feed &amp; Stripping Trays (Drag to Orbit)
+          </div>
+        </div>
+
+        <!-- Monograph 5A -->
+        <section id="d5-stage" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">5.1 McCabe-Thiele &amp; Ponchon-Savarit Distillation, Kremser Absorption, and Ternary LLE</h3>
+          <p class="text-base leading-relaxed text-black">
+            Thermally driven distillation exploits vapor-liquid volatility differences across countercurrent cascades of equilibrium stages. Under constant molar overflow, the McCabe-Thiele construction intersects rectifying and stripping operating lines along the feed thermal-quality $q$-line, bounded by total reflux ($N_{\min}$ via Fenske’s equation) and minimum reflux ($R_{\min}$ via Underwood’s roots, bridged by Gilliland’s correlation). Non-constant molar enthalpies require Ponchon-Savarit enthalpy-concentration diagrams, whereas azeotropic mixtures demand pressure-swing, extractive, or reactive distillation. Dilute gas absorption and stripping are governed by Kremser’s analytical equations or packed-bed $\text{HTU} \times \text{NTU}$ integrals constrained by Souders-Brown flooding limits, while ternary liquid-liquid extraction traverses tie-lines across binodal miscibility envelopes.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “Separation processes frequently account for forty to seventy percent of both capital investment and operating energy consumption in a chemical manufacturing facility.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— J. D. Seader, Ernest J. Henley, &amp; D. Keith Roper, <em>Separation Process Principles</em> (2016)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$N_{\min} = \frac{\ln\!\left[\left(\frac{x_D}{1-x_D}\right)\left(\frac{1-x_B}{x_B}\right)\right]}{\ln \alpha_{LK/HK}}, \qquad \sum_{i=1}^{C} \frac{\alpha_i z_{i,F}}{\alpha_i - \theta} = 1 - q, \qquad Z_{\text{pack}} = H_{OG} N_{OG} = \left(\frac{G}{K_y a}\right)\int_{y_2}^{y_1}\frac{dy}{y - y^*}$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Seader, J. D., Henley, E. J., &amp; Roper, D. K. <em>Separation Process Principles with Applications Using Process Simulators</em>. 4th ed., John Wiley &amp; Sons, 2016.</li>
+              <li>Wankat, P. C. <em>Separation Process Engineering: Includes Mass Transfer Analysis</em>. 4th ed., Prentice Hall, 2016.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Monograph 5B -->
+        <section id="d5-rate" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">5.2 Membrane Solution-Diffusion, Breakthrough Adsorption, Crystallization &amp; Mechanical Filtration</h3>
+          <p class="text-base leading-relaxed text-black">
+            Where thermal phase change is prohibitive or heat-sensitive biomolecules are processed, rate-controlled and mechanical separations dominate. Reverse osmosis, nanofiltration, and gas permeation membranes follow the solution-diffusion model limited by concentration polarization moduli; fixed-bed adsorption and PSA/TSA cycles propagate shock and constant-pattern mass-transfer zones governed by Langmuir or Freundlich isotherms. Crystallizers balance primary/secondary nucleation against size-dependent crystal growth via the population balance equation (PBE), while cake filtration, centrifugation, and hydrocyclones separate multiphase suspensions under Darcy and Stokes drag regimes.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “In membrane separations, selectivity is governed not by vapor-liquid equilibrium, but by the ratio of component permeabilities—the product of solubility and diffusivity within the dense polymer matrix.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Richard W. Baker, <em>Membrane Technology and Applications</em> (2012)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$J_w = A_w(\Delta P - \Delta \pi), \qquad q_e = \frac{q_{\max} K_L C_e}{1 + K_L C_e}, \qquad \frac{\partial n}{\partial t} + \frac{\partial (G n)}{\partial L} = B_0 \delta(L - L_0) - \frac{n}{\tau}$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Baker, R. W. <em>Membrane Technology and Applications</em>. 3rd ed., John Wiley &amp; Sons, 2012.</li>
+              <li>McCabe, W. L., Smith, J. C., &amp; Harriott, P. <em>Unit Operations of Chemical Engineering</em>. 7th ed., McGraw-Hill, 2005.</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- ===================================================================== -->
+      <!-- DOMAIN VI: CHEMICAL REACTION ENGINEERING                              -->
+      <!-- ===================================================================== -->
+      <article id="domain-6" class="space-y-8 pt-6 border-t border-black/20">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-red-600">Domain VI</span>
+            <h2 class="text-2xl md:text-3xl font-bold text-black mt-1">Chemical Reaction Engineering, Heterogeneous Catalysis &amp; Non-Ideal Flow</h2>
+          </div>
+          <button type="button" data-scene-trigger="5" data-mode="pellet" class="action-pill text-xs px-4 py-1.5 font-bold">
+            Probe Intraparticle Thiele Diffusion
+          </button>
+        </div>
+
+        <!-- 3D Viewpoint 6 -->
+        <div class="stage-frame relative overflow-hidden">
+          <canvas class="domain-canvas" data-domain="5"></canvas>
+          <div class="pill-badge absolute bottom-3.5 left-3.5 px-3.5 py-1.5 text-xs">
+            <span class="font-bold text-red-600">FIG 6.1</span> — Porous Catalytic Pellet Lattice &amp; Active Site Adsorption Matrix (Drag to Orbit)
+          </div>
+        </div>
+
+        <!-- Monograph 6A -->
+        <section id="d6-ideal" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">6.1 Ideal Reactor Sizing, Selectivity Optimization, and Non-Isothermal Ignition-Extinction Hysteresis</h3>
+          <p class="text-base leading-relaxed text-black">
+            Reactor architecture dictates both capital volume and downstream separation load. For positive-order isothermal kinetics, plug-flow reactors (PFR) minimize reactor volume relative to continuous stirred-tank reactors (CSTR) by maintaining elevated reactant concentrations along the axial coordinate, whereas autocatalytic reactions favor CSTR-PFR combinations. In series-parallel networks, instantaneous selectivity dictates optimal feed distribution and membrane dosing. When exothermic reactions operate non-isothermally, coupling the mole balance with the energy balance produces S-shaped sigmoidal heat-generation curves intersecting linear heat-removal lines at three steady states—creating ignition-extinction hysteresis and parametric thermal runaway sensitivity.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “The chemical reactor is the heart of any chemical process; its selectivity and conversion determine the entire downstream separation and recycle architecture.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— H. Scott Fogler, <em>Elements of Chemical Reaction Engineering</em> (2020)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$V_{\text{CSTR}} = \frac{F_{A0} X}{-r_A|_{\text{exit}}}, \qquad V_{\text{PFR}} = F_{A0}\int_{0}^{X}\frac{dX}{-r_A(X)}, \qquad \frac{dT}{dW} = \frac{U a (T_a - T) + r_A'\Delta H_{\text{rxn}}(T)}{\sum F_i C_{p,i}}$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Fogler, H. S. <em>Elements of Chemical Reaction Engineering</em>. 6th ed., Prentice Hall, 2020.</li>
+              <li>Levenspiel, O. <em>Chemical Reaction Engineering</em>. 3rd ed., John Wiley &amp; Sons, 1999.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Monograph 6B -->
+        <section id="d6-cat" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">6.2 Langmuir-Hinshelwood Surface Mechanisms, Thiele Modulus, and Residence Time Distributions</h3>
+          <p class="text-base leading-relaxed text-black">
+            Heterogeneous solid-fluid catalysis proceeds through seven sequential resistances: external film diffusion, intraparticle pore diffusion, chemisorption onto vacant active sites, surface reaction, product desorption, and outward pore/film transport. Rate-determining-step derivations yield Langmuir-Hinshelwood-Hougen-Watson (LHHW) hyperbolic rate laws, while pore-diffusion limitations are quantified via the Thiele modulus $\phi$ and internal effectiveness factor $\eta$ (plus Weisz-Prater diagnostic criteria), alongside catalyst deactivation by coking, sintering, and poisoning. Real industrial vessels exhibiting channeling or dead zones are diagnosed via pulse/step tracer Residence Time Distribution functions $E(t)$ and $F(t)$, bounded between complete segregation and maximum mixedness.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “When pore diffusion resistance dominates over intrinsic surface kinetics, the observed activation energy drops to half its true intrinsic value and the apparent reaction order shifts toward unity.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Octave Levenspiel, <em>Chemical Reaction Engineering</em> (1999)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$-r_A' = \frac{k K_A P_A}{(1 + K_A P_A + K_B P_B)^2}, \qquad \phi_1 = R\sqrt{\frac{k_1 \rho_c S_a}{\mathcal{D}_e}}, \qquad \eta = \frac{3}{\phi_1^2}(\phi_1 \coth \phi_1 - 1), \qquad \bar{X} = \int_{0}^{\infty} X_{\text{batch}}(t) E(t)\,dt$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Froment, G. F., Bischoff, K. B., &amp; De Wilde, J. <em>Chemical Reactor Analysis and Design</em>. 3rd ed., John Wiley &amp; Sons, 2010.</li>
+              <li>Rawlings, J. B., &amp; Ekerdt, J. G. <em>Chemical Reactor Analysis and Design Fundamentals</em>. 2nd ed., Nob Hill Publishing, 2012.</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- ===================================================================== -->
+      <!-- DOMAIN VII: PROCESS DYNAMICS & CONTROL                                -->
+      <!-- ===================================================================== -->
+      <article id="domain-7" class="space-y-8 pt-6 border-t border-black/20">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-red-600">Domain VII</span>
+            <h2 class="text-2xl md:text-3xl font-bold text-black mt-1">Process Dynamics, Stability Theory &amp; Multivariable Control</h2>
+          </div>
+          <button type="button" data-scene-trigger="6" data-mode="nyquist" class="action-pill text-xs px-4 py-1.5 font-bold">
+            Excite Closed-Loop Nyquist Locus
+          </button>
+        </div>
+
+        <!-- 3D Viewpoint 7 -->
+        <div class="stage-frame relative overflow-hidden">
+          <canvas class="domain-canvas" data-domain="6"></canvas>
+          <div class="pill-badge absolute bottom-3.5 left-3.5 px-3.5 py-1.5 text-xs">
+            <span class="font-bold text-red-600">FIG 7.1</span> — Complex $s$-Plane Pole-Zero Stability Orbit &amp; Gain/Phase Margin Contour (Drag to Orbit)
+          </div>
+        </div>
+
+        <!-- Monograph 7A -->
+        <section id="d7-pid" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">7.1 Laplace Transfer Functions, Inverse-Response Zeros, and Closed-Loop Bode/Nyquist Stability</h3>
+          <p class="text-base leading-relaxed text-black">
+            Dynamic process modeling linearizes nonlinear conservation ODEs via first-order Taylor expansion in deviation variables, transforming time-domain differential equations into rational Laplace transfer functions $G(s) = Y(s)/U(s)$. Competing fast and slow dynamics with opposite signs produce right-half-plane zeros causing initial inverse response (such as boiler drum swell-and-shrink), while plug-flow piping introduces pure transport dead time $e^{-\theta s}$. Feedback PID loops—tuned via Internal Model Control (IMC), Ziegler-Nichols, or Cohen-Coon rules—are verified for asymptotic stability by ensuring all roots of $1 + G_c(s)G_v(s)G_p(s)G_m(s) = 0$ reside in the open left-half complex plane via Routh-Hurwitz arrays, root-locus trajectories, and Bode gain/phase margins.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “Right-half-plane zeros and transport time delays impose fundamental, unavoidable performance limitations on any feedback control system, regardless of controller complexity.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Dale E. Seborg, Thomas F. Edgar, Duncan A. Mellichamp, &amp; Francis J. Doyle III, <em>Process Dynamics and Control</em> (2016)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$G_p(s) = \frac{K_p (1 - \tau_a s) e^{-\theta s}}{(\tau_1 s + 1)(\tau_2 s + 1)}, \qquad G_c(s) = K_c\left(1 + \frac{1}{\tau_I s} + \frac{\tau_D s}{\alpha \tau_D s + 1}\right), \qquad \text{GM} = \frac{1}{|G_{OL}(i\omega_{co})|} > 1.7$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Seborg, D. E., Edgar, T. F., Mellichamp, D. A., &amp; Doyle, F. J., III. <em>Process Dynamics and Control</em>. 4th ed., John Wiley &amp; Sons, 2016.</li>
+              <li>Stephanopoulos, G. <em>Chemical Process Control: An Introduction to Theory and Practice</em>. Prentice Hall, 1984.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Monograph 7B -->
+        <section id="d7-mpc" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">7.2 Feedforward-Cascade Architectures, Bristol’s Relative Gain Array, and Model Predictive Control</h3>
+          <p class="text-base leading-relaxed text-black">
+            When measurable load disturbances enter slow thermal or compositional units, feedforward compensation ($G_{ff} = -G_d / G_p$) rejects upsets before controlled variables deviate, while inner-loop cascade controllers isolate nonlinear valve hysteresis and utility pressure fluctuations. For coupled multi-input multi-output (MIMO) distillation columns, Bristol’s Relative Gain Array ($\Lambda = \mathbf{K} \otimes (\mathbf{K}^{-1})^T$) pairs manipulated and controlled variables to minimize loop interaction. At the supervisory plant layer, Model Predictive Control (MPC) solves a receding-horizon quadratic program over step-response or state-space predictions subject to hard actuator and safety constraints.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “Model Predictive Control succeeded in the chemical process industries because it explicitly handles multivariable interactions and hard physical constraints within a unified online optimization framework.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— James B. Rawlings, David Q. Mayne, &amp; Moritz M. Diehl, <em>Model Predictive Control: Theory, Computation, and Design</em> (2017)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$\lambda_{ij} = \frac{(\partial y_i / \partial u_j)_{u_{k\neq j}}}{(\partial y_i / \partial u_j)_{y_{l\neq i}}}, \qquad \min_{\Delta \mathbf{u}} \sum_{k=1}^{P} \|\hat{\mathbf{y}}(t+k|t) - \mathbf{r}(t+k)\|_{\mathbf{Q}}^2 + \sum_{k=0}^{M-1} \|\Delta \mathbf{u}(t+k)\|_{\mathbf{R}}^2 \quad \text{s.t. } \mathbf{u}_{\min} \le \mathbf{u} \le \mathbf{u}_{\max}$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Rawlings, J. B., Mayne, D. Q., &amp; Diehl, M. M. <em>Model Predictive Control: Theory, Computation, and Design</em>. 2nd ed., Nob Hill Publishing, 2017.</li>
+              <li>Bristol, E. H. “On a New Measure of Interaction for Multivariable Process Control.” <em>IEEE Transactions on Automatic Control</em>, vol. 11, no. 1, 1966, pp. 133–134.</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- ===================================================================== -->
+      <!-- DOMAIN VIII: PROCESS DESIGN, ECONOMICS & OPTIMIZATION                 -->
+      <!-- ===================================================================== -->
+      <article id="domain-8" class="space-y-8 pt-6 border-t border-black/20">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-red-600">Domain VIII</span>
+            <h2 class="text-2xl md:text-3xl font-bold text-black mt-1">Process Synthesis, Pinch Integration, Economics &amp; Optimization</h2>
+          </div>
+          <button type="button" data-scene-trigger="7" data-mode="pinch" class="action-pill text-xs px-4 py-1.5 font-bold">
+            Cross-Couple Pinch Exchanger Network
+          </button>
+        </div>
+
+        <!-- 3D Viewpoint 8 -->
+        <div class="stage-frame relative overflow-hidden">
+          <canvas class="domain-canvas" data-domain="7"></canvas>
+          <div class="pill-badge absolute bottom-3.5 left-3.5 px-3.5 py-1.5 text-xs">
+            <span class="font-bold text-red-600">FIG 8.1</span> — Orthogonal Hot/Cold Stream Matrix &amp; Minimum-Approach Pinch Crossing (Drag to Orbit)
+          </div>
+        </div>
+
+        <!-- Monograph 8A -->
+        <section id="d8-pinch" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">8.1 Douglas Hierarchical Synthesis, P&amp;ID Engineering, and Linnhoff Pinch Analysis</h3>
+          <p class="text-base leading-relaxed text-black">
+            Conceptual plant synthesis proceeds systematically along Douglas’s five-level hierarchy—batch versus continuous mode, input-output structure, recycle structure, separation train synthesis, and heat-exchanger network integration—translating Block Flow Diagrams (BFD) into Process Flow Diagrams (PFD) and Piping and Instrumentation Diagrams (P&amp;ID). Through Linnhoff’s Pinch Analysis, shifting hot and cold composite enthalpy-temperature curves by $\Delta T_{\min}$ identifies the thermodynamic pinch bottleneck, establishing rigorous minimum external hot ($Q_{H,\min}$) and cold ($Q_{C,\min}$) utility targets prior to designing maximum-energy-recovery (MER) heat exchanger networks and water/mass pinch loops.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “Three golden rules govern pinch heat integration: never transfer heat across the pinch, never use cold utilities above the pinch, and never use hot utilities below the pinch.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Bodo Linnhoff et al., <em>A User Guide on Process Integration for the Efficient Use of Energy</em> (1982)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$\Delta H_k = \left(\sum_{i \in \text{Hot}} \dot{m}_i C_{p,i} - \sum_{j \in \text{Cold}} \dot{m}_j C_{p,j}\right)\Delta T_k, \qquad Q_{H,\min} = \max_k \left(-\sum_{m=1}^{k} \Delta H_m\right), \qquad \text{CP}_{\text{in}} \le \text{CP}_{\text{out}} \text{ (Above Pinch)}$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Douglas, J. M. <em>Conceptual Design of Chemical Processes</em>. McGraw-Hill, 1988.</li>
+              <li>Smith, R. <em>Chemical Process Design and Integration</em>. 2nd ed., John Wiley &amp; Sons, 2005.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Monograph 8B -->
+        <section id="d8-econ" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">8.2 Bare-Module CAPEX Estimation, Discounted Cash-Flow Profitability, and MINLP Superstructures</h3>
+          <p class="text-base leading-relaxed text-black">
+            Technical feasibility must survive rigorous economic and mathematical scrutiny. Fixed capital investment (CAPEX) is synthesized from bare-module equipment correlations incorporating material-of-construction and pressure factors ($C_{BM} = C_p^0 F_{BM}$), combined with manufacturing OPEX, MACRS tax depreciation, and discounted cash flow over plant lifetime to evaluate Net Present Value (NPV), Internal Rate of Return (IRR), and discounted payback period. Plant-wide flowsheets with discrete equipment existence choices ($y_k \in \{0,1\}$) and continuous flow/temperature variables are formulated as Mixed-Integer Nonlinear Programs (MINLP) solved via outer approximation and Karush-Kuhn-Tucker (KKT) optimality conditions.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “Process optimization synthesizes thermodynamics, transport phenomena, and engineering economics into a single constrained mathematical programming problem.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Lorenz T. Biegler, Ignacio E. Grossmann, &amp; Arthur W. Westerberg, <em>Systematic Methods of Chemical Process Design</em> (1997)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$\text{NPV} = \sum_{t=0}^{N} \frac{CF_t}{(1 + i)^t} = 0 \text{ at } i = \text{IRR}, \qquad \mathcal{L}(\mathbf{x},\boldsymbol{\lambda},\boldsymbol{\mu}) = f(\mathbf{x}) + \boldsymbol{\lambda}^T \mathbf{h}(\mathbf{x}) + \boldsymbol{\mu}^T \mathbf{g}(\mathbf{x}), \qquad \nabla_{\mathbf{x}}\mathcal{L} = \mathbf{0}$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Turton, R., et al. <em>Analysis, Synthesis, and Design of Chemical Processes</em>. 5th ed., Prentice Hall, 2018.</li>
+              <li>Biegler, L. T., Grossmann, I. E., &amp; Westerberg, A. W. <em>Systematic Methods of Chemical Process Design</em>. Prentice Hall, 1997.</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- ===================================================================== -->
+      <!-- DOMAIN IX: PROCESS SAFETY, ETHICS & ENVIRONMENTAL ENGINEERING         -->
+      <!-- ===================================================================== -->
+      <article id="domain-9" class="space-y-8 pt-6 border-t border-black/20">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-red-600">Domain IX</span>
+            <h2 class="text-2xl md:text-3xl font-bold text-black mt-1">Chemical Process Safety, Environmental Engineering &amp; Ethics</h2>
+          </div>
+          <button type="button" data-scene-trigger="8" data-mode="relief" class="action-pill text-xs px-4 py-1.5 font-bold">
+            Actuate Two-Phase Relief Vent
+          </button>
+        </div>
+
+        <!-- 3D Viewpoint 9 -->
+        <div class="stage-frame relative overflow-hidden">
+          <canvas class="domain-canvas" data-domain="8"></canvas>
+          <div class="pill-badge absolute bottom-3.5 left-3.5 px-3.5 py-1.5 text-xs">
+            <span class="font-bold text-red-600">FIG 9.1</span> — Pressurized Containment Vessel &amp; DIERS Emergency Relief Stack (Drag to Orbit)
+          </div>
+        </div>
+
+        <!-- Monograph 9A -->
+        <section id="d9-hazop" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">9.1 Source Discharge Models, Pasquill-Gifford Dispersion, BLEVE Energetics, and DIERS Relief Sizing</h3>
+          <p class="text-base leading-relaxed text-black">
+            Inherent safety minimizes hazardous inventories before relying on engineered safeguards. Quantitative consequence modeling couples choked/unchoked orifice source discharge rates with Gaussian Pasquill-Gifford neutrally buoyant plumes or Britter-McQuaid dense-gas dispersion against TLV-TWA, PEL, and IDLH toxicological thresholds. Flammability limits (LFL/UFL), minimum ignition energies, Boiling Liquid Expanding Vapor Explosions (BLEVE), unconfined Vapor Cloud Explosions (VCE), and deflagration indices ($K_{St}$) govern blast overpressure contours, while DIERS two-phase runaway vent sizing and Layer of Protection Analysis (LOPA) calibrate Safety Integrity Levels (SIL).
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “What you don’t have can’t leak; inherently safer design eliminates hazards at their source rather than adding layers of add-on protective instrumentation.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Trevor A. Kletz, <em>Process Plants: A Handbook for Inherently Safer Design</em> (1998)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$\dot{m}_{\text{choked}} = C_d A P_0 \sqrt{\frac{\gamma M}{R T_0}\left(\frac{2}{\gamma+1}\right)^{\frac{\gamma+1}{\gamma-1}}}, \qquad C(x,y,z) = \frac{\dot{Q}_m}{2\pi u \sigma_y \sigma_z}\exp\!\left(-\frac{y^2}{2\sigma_y^2}\right)\left[\exp\!\left(-\frac{(z-H)^2}{2\sigma_z^2}\right)+\exp\!\left(-\frac{(z+H)^2}{2\sigma_z^2}\right)\right]$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Crowl, D. A., &amp; Louvar, J. F. <em>Chemical Process Safety: Fundamentals with Applications</em>. 4th ed., Prentice Hall, 2019.</li>
+              <li>Kletz, T. A. <em>Process Plants: A Handbook for Inherently Safer Design</em>. 2nd ed., Taylor &amp; Francis, 1998.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Monograph 9B -->
+        <section id="d9-env" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">9.2 Pollution Abatement, Activated Sludge Kinetics, Cradle-to-Gate LCA, and AIChE Ethics</h3>
+          <p class="text-base leading-relaxed text-black">
+            Environmental engineering closes industrial material cycles across air, water, and solid-phase effluents. Flue-gas abatement combines selective catalytic reduction ($\text{NO}_x$), wet flue-gas desulfurization, and Deutsch-Anderson electrostatic precipitators; biological wastewater reactors oxidize carbonaceous BOD/COD and nitrify ammonia under Monod-Lawrence-McCarty sludge-age kinetics. Cradle-to-grave Life Cycle Assessment (LCA), Anastas-Warner green chemistry atom economy, and E-factor metrics evaluate systemic sustainability alongside strict adherence to OSHA PSM, EPA RMP, intellectual property law, and the AIChE Code of Ethics holding paramount the safety, health, and welfare of the public.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “Engineers shall hold paramount the safety, health, and welfare of the public and protect the environment in performance of their professional duties.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— American Institute of Chemical Engineers (AIChE), <em>Code of Ethics</em> (2015)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$\eta_{\text{ESP}} = 1 - \exp\!\left(-\frac{w_e A_c}{Q}\right), \qquad \frac{1}{\theta_c} = Y \frac{k S}{K_s + S} - k_d, \qquad \text{Atom Economy} = \frac{M_{\text{desired product}}}{\sum M_{\text{all stoichiometric reactants}}} \times 100\%$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Metcalf &amp; Eddy, Inc. <em>Wastewater Engineering: Treatment and Resource Recovery</em>. 5th ed., McGraw-Hill, 2013.</li>
+              <li>Anastas, P. T., &amp; Warner, J. C. <em>Green Chemistry: Theory and Practice</em>. Oxford University Press, 1998.</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- ===================================================================== -->
+      <!-- DOMAIN X: LABORATORY & EXPERIMENTAL METHODS                           -->
+      <!-- ===================================================================== -->
+      <article id="domain-10" class="space-y-8 pt-6 border-t border-black/20">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-red-600">Domain X</span>
+            <h2 class="text-2xl md:text-3xl font-bold text-black mt-1">Pilot Unit Operations, Statistical Design of Experiments &amp; Metrology</h2>
+          </div>
+          <button type="button" data-scene-trigger="9" data-mode="pilot" class="action-pill text-xs px-4 py-1.5 font-bold">
+            Calibrate Pilot Skid Transducers
+          </button>
+        </div>
+
+        <!-- 3D Viewpoint 10 -->
+        <div class="stage-frame relative overflow-hidden">
+          <canvas class="domain-canvas" data-domain="9"></canvas>
+          <div class="pill-badge absolute bottom-3.5 left-3.5 px-3.5 py-1.5 text-xs">
+            <span class="font-bold text-red-600">FIG 10.1</span> — Instrumented Pilot Unit Operations Skid &amp; Orthogonal Sensor Frame (Drag to Orbit)
+          </div>
+        </div>
+
+        <!-- Monograph 10A -->
+        <section id="d10-lab" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">10.1 Multivariate Uncertainty Propagation, Factorial Response Surfaces, and Pilot Scale-Up</h3>
+          <p class="text-base leading-relaxed text-black">
+            Empirical validation in pilot-scale distillation columns, shell-and-tube heat exchangers, packed-bed reactors, fluid loops, and convective dryers bridges idealized continuum correlations with industrial reality. Measurement uncertainty propagates across nonlinear derived quantities (such as Murphree tray efficiencies or overall heat-transfer coefficients) via first-order variance-covariance Taylor matrices. Full and fractional $2^{k-p}$ factorial Designs of Experiments (DOE) isolate main effects and two-factor interactions orthogonally, fitting quadratic response surfaces while quantifying lack-of-fit via Student’s $t$ and Fisher $F$ statistics.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “To call in the statistician after the experiment is done may be no more than asking him to perform a post-mortem examination: he may be able to say what the experiment died of.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Sir Ronald A. Fisher, <em>Address to the Indian Statistical Congress</em> (1938)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$\sigma_y^2 = \sum_{i=1}^{n} \left(\frac{\partial f}{\partial x_i}\right)^2 \sigma_{x_i}^2 + 2\sum_{i<j}\left(\frac{\partial f}{\partial x_i}\right)\left(\frac{\partial f}{\partial x_j}\right)\text{cov}(x_i,x_j), \qquad \hat{y} = \beta_0 + \sum_{i=1}^{k}\beta_i x_i + \sum_{i<j}\beta_{ij}x_i x_j + \sum_{i=1}^{k}\beta_{ii}x_i^2$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Montgomery, D. C. <em>Design and Analysis of Experiments</em>. 10th ed., John Wiley &amp; Sons, 2019.</li>
+              <li>Bevington, P. R., &amp; Robinson, D. K. <em>Data Reduction and Error Analysis for the Physical Sciences</em>. 3rd ed., McGraw-Hill, 2003.</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- ===================================================================== -->
+      <!-- DOMAIN XI: MAJOR SPECIALIZATIONS & MODERN FRONTIERS                   -->
+      <!-- ===================================================================== -->
+      <article id="domain-11" class="space-y-8 pt-6 border-t border-black/20">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-red-600">Domain XI</span>
+            <h2 class="text-2xl md:text-3xl font-bold text-black mt-1">Biochemical, Macromolecular, Electrochemical &amp; Computational Frontiers</h2>
+          </div>
+          <button type="button" data-scene-trigger="10" data-mode="helix" class="action-pill text-xs px-4 py-1.5 font-bold">
+            Polarize Interfacial Double-Layer
+          </button>
+        </div>
+
+        <!-- 3D Viewpoint 11 -->
+        <div class="stage-frame relative overflow-hidden">
+          <canvas class="domain-canvas" data-domain="10"></canvas>
+          <div class="pill-badge absolute bottom-3.5 left-3.5 px-3.5 py-1.5 text-xs">
+            <span class="font-bold text-red-600">FIG 11.1</span> — Helical Macromolecular Chain &amp; Electrochemical Double-Layer Interface (Drag to Orbit)
+          </div>
+        </div>
+
+        <!-- Monograph 11A -->
+        <section id="d11-bio" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">11.1 Bioreactor Kinetics, Flory-Huggins Polymer Rheology, and Butler-Volmer Electrochemistry</h3>
+          <p class="text-base leading-relaxed text-black">
+            Biochemical engineering scales enzymatic Michaelis-Menten catalysis and Monod microbial growth across aerated chemostats, fed-batch fermenters, and tangential-flow filtration trains governed by volumetric oxygen mass-transfer coefficients ($k_L a$). Polymer engineering controls Carothers step-growth and living chain-growth molecular weight dispersity ($\text{PDI} = M_w/M_n$), Flory-Huggins mixing free energy, and viscoelastic Maxwell-Boltzmann relaxation during extrusion and injection molding. Electrochemical engineering links Nernstian cell potentials with Butler-Volmer charge-transfer kinetics, Nernst-Planck ionic transport, Li-ion intercalation batteries, PEM fuel cells, green-hydrogen electrolyzers, and galvanic corrosion protection.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “Electrochemical engineering unites thermodynamics, interfacial charge-transfer kinetics, and concentrated ionic transport to decarbonize chemical synthesis and energy storage.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— John Newman &amp; Karen E. Thomas-Alyea, <em>Electrochemical Systems</em> (2004)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$v = \frac{V_{\max}[S]}{K_M(1 + [I]/K_i) + [S]}, \qquad \frac{\Delta G_m}{RT} = \frac{\phi_1}{N_1}\ln\phi_1 + \frac{\phi_2}{N_2}\ln\phi_2 + \chi_{12}\phi_1\phi_2, \qquad i = i_0\left[\exp\!\left(\frac{\alpha_a F \eta_s}{RT}\right) - \exp\!\left(-\frac{\alpha_c F \eta_s}{RT}\right)\right]$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Newman, J., &amp; Thomas-Alyea, K. E. <em>Electrochemical Systems</em>. 3rd ed., John Wiley &amp; Sons, 2004.</li>
+              <li>Shuler, M. L., Kargi, F., &amp; DeLisa, M. <em>Bioprocess Engineering: Basic Concepts</em>. 3rd ed., Prentice Hall, 2017.</li>
+              <li>Hiemenz, P. C., &amp; Lodge, T. P. <em>Polymer Chemistry</em>. 2nd ed., CRC Press, 2007.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Monograph 11B -->
+        <section id="d11-nano" class="crimson-rule pl-5 space-y-4">
+          <h3 class="text-xl font-bold text-black">11.2 Semiconductor Plasma Processing, Colloidal DLVO Forces, DFT/CFD Simulation &amp; Pharmacokinetics</h3>
+          <p class="text-base leading-relaxed text-black">
+            In microelectronics fabrication, chemical engineers orchestrate low-pressure chemical vapor deposition (CVD), atomic layer deposition (ALD), anisotropic reactive-ion plasma etching, photolithography, and chemical mechanical planarization (CMP) at sub-nanometer tolerances. Colloidal and nanoporous materials (zeolites, MOFs, COFs) obey Young-Laplace capillarity and Derjaguin-Landau-Verwey-Overbeek (DLVO) electrostatic-van der Waals stability potentials. At the computational and biomedical frontier, Density Functional Theory (DFT) catalyst screening, Molecular Dynamics (MD), Computational Fluid Dynamics (CFD), physics-informed neural digital twins, and multi-compartment physiologically based pharmacokinetic (PBPK/PD) models complete the modern chemical engineering canon.
+          </p>
+          <blockquote class="quote-card pl-4 italic text-sm text-black/90 py-3 pr-4">
+            “Whether synthesizing catalytic active sites via density functional theory or controlling nanometer thin films in semiconductor fabs, chemical engineering operates seamlessly from electronic orbitals to global supply chains.”
+            <footer class="not-italic font-bold text-xs mt-1 text-red-600">— Jacob N. Israelachvili, <em>Intermolecular and Surface Forces</em> (2011)</footer>
+          </blockquote>
+          <div class="eq-card p-4 overflow-x-auto text-sm">
+            $$V_{\text{DLVO}}(h) = -\frac{A_H R}{12 h} + 2\pi \varepsilon_r \varepsilon_0 R \psi_0^2 \exp(-\kappa h), \qquad \hat{H}\Psi(\mathbf{r}_1,\dots,\mathbf{r}_N) = E\Psi, \qquad V_d \frac{dC_p}{dt} = \dot{R}_{\text{inf}} - CL \cdot C_p$$
+          </div>
+          <div class="text-xs border-t border-black/15 pt-2.5 text-black/85">
+            <p class="font-bold uppercase text-black mb-1">Works Cited</p>
+            <ul class="space-y-1 list-disc pl-5">
+              <li>Israelachvili, J. N. <em>Intermolecular and Surface Forces</em>. 3rd ed., Academic Press, 2011.</li>
+              <li>Plummer, J. D., Deal, M. D., &amp; Griffin, P. B. <em>Silicon VLSI Technology: Fundamentals, Practice, and Modeling</em>. Prentice Hall, 2000.</li>
+              <li>Saltzman, W. M. <em>Drug Delivery: Engineering Principles for Drug Therapy</em>. Oxford University Press, 2001.</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- Footer -->
+      <footer class="border-t border-black/20 pt-6 pb-12 text-xs flex flex-wrap items-center justify-between gap-4 text-black/80">
+        <div>
+          <span class="font-bold text-black uppercase">CHEMDYN // Chemical Engineering Observatory</span> — Authored &amp; Curated by <span class="font-bold text-black">Rushil Jilla - Independent Researcher</span>
+        </div>
+        <div class="text-red-600 font-bold uppercase">
+          Conservation · Equilibria · Transport · Kinetics · Control · Safety
+        </div>
+      </footer>
+
+    </main>
+  </div>
+
+  <!-- Delta Perimeter Observer Widget (Triangle + Cursor-Tracking Inner Eye) -->
+  <div id="delta-observer" role="button" tabindex="0" aria-label="Analyze Chemdyn with Delta" title="Analyze Chemdyn with Delta">
+    <div id="delta-speech">Analyze with AI</div>
+    <svg viewBox="0 0 64 64" width="48" height="48" class="block overflow-visible">
+      <polygon points="32,4 60,56 4,56" fill="#ffffff" stroke="#0a0a0a" stroke-width="3.2" stroke-linejoin="round" />
+      <polygon points="32,12 52,51 12,51" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-linejoin="round" />
+      <!-- Sclera -->
+      <ellipse cx="32" cy="39" rx="11" ry="6.5" fill="#ffffff" stroke="#0a0a0a" stroke-width="2" />
+      <!-- Tracking Iris & Pupil -->
+      <g id="delta-eye-pupil">
+        <circle cx="32" cy="39" r="3.8" fill="#dc2626" />
+        <circle cx="32" cy="39" r="1.7" fill="#0a0a0a" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- Left Overlay Sidebar for Delta AI -->
+  <div id="delta-sidebar-backdrop"></div>
+  <aside id="delta-sidebar" aria-label="Analyze Chemdyn with Delta">
+    <div class="px-5 py-3.5 border-b border-black/15 bg-black text-white flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <svg viewBox="0 0 64 64" width="24" height="24">
+          <polygon points="32,5 59,55 5,55" fill="#ffffff" stroke="#dc2626" stroke-width="4" stroke-linejoin="round" />
+          <circle cx="32" cy="39" r="5" fill="#dc2626" />
+        </svg>
+        <div>
+          <h2 class="text-sm font-bold uppercase tracking-wider leading-none">Analyze Chemdyn with Delta</h2>
+          <span class="text-[11px] text-white/75 block mt-0.5">Conversational &amp; Universal Engineering Intelligence</span>
+        </div>
+      </div>
+      <button id="delta-close-btn" type="button" class="rounded-full text-xs font-bold px-3 py-1 border border-white/70 text-white hover:bg-red-600 hover:border-red-600">
+        Close
+      </button>
+    </div>
+
+    <div class="px-5 py-2 border-b border-black/10 bg-zinc-50 text-[11px] text-black/80 flex items-center justify-between">
+      <span>Scope: Chemical Engineering (Domains I–XI) &amp; All Engineering</span>
+      <span class="text-red-600 font-bold uppercase">Adaptive Inference</span>
+    </div>
+
+    <!-- Chat Transcript -->
+    <div id="delta-messages" class="flex-1 overflow-y-auto p-4 space-y-4 text-sm leading-relaxed bg-white">
+      <div class="rounded-2xl border border-black/15 border-l-4 border-l-red-600 p-3.5 bg-zinc-50/80">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-red-600 mb-1">Delta // Analytical Engine</div>
+        <p class="text-black">
+          Welcome to the <strong>CHEMDYN</strong> analytical terminal curated by <strong>Rushil Jilla - Independent Researcher</strong>. Speak naturally or ask any question—even with approximate or misspelled terms—across <strong>Chemical Engineering</strong> or any branch of <strong>Engineering &amp; Applied Physics</strong>.
+        </p>
+      </div>
+    </div>
+
+    <!-- Suggested Academic Prompts -->
+    <div class="px-4 py-2.5 border-t border-black/10 bg-zinc-50 flex flex-wrap gap-1.5 text-[11px]">
+      <button type="button" class="delta-preset action-pill px-3 py-1">
+        Derive Peng-Robinson fugacity coefficient
+      </button>
+      <button type="button" class="delta-preset action-pill px-3 py-1">
+        Explain Thiele modulus &amp; effectiveness factor
+      </button>
+      <button type="button" class="delta-preset action-pill px-3 py-1">
+        Pinch analysis golden rules &amp; MER
+      </button>
+    </div>
+
+    <!-- Input Form -->
+    <form id="delta-form" class="p-3.5 border-t border-black/15 bg-white flex gap-2">
+      <input
+        id="delta-input"
+        type="text"
+        required
+        autocomplete="off"
+        placeholder="Ask Delta anything (spelling-tolerant)..."
+        class="flex-1 rounded-full border border-black/25 px-4 py-2 text-sm text-black bg-zinc-50/60 focus:bg-white focus:outline-none focus:border-red-600"
+      />
+      <button
+        id="delta-send-btn"
+        type="submit"
+        class="rounded-full px-5 py-2 bg-black text-white text-xs font-bold uppercase tracking-wider border border-black hover:bg-red-600 hover:border-red-600"
+      >
+        Transmit
+      </button>
+    </form>
+  </aside>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var scenes = [];
+      var activeModes = {};
+
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function resizeScenes() {
+        if (!scenes || !scenes.length) return;
+        for (var i = 0; i < scenes.length; i++) {
+          var item = scenes[i];
+          if (!item || !item.container || !item.renderer || !item.camera) continue;
+          var rect = item.container.getBoundingClientRect();
+          var w = Math.max(240, Math.floor(rect.width));
+          var h = Math.max(300, Math.floor(rect.height));
+          item.camera.aspect = w / h;
+          item.camera.updateProjectionMatrix();
+          item.renderer.setSize(w, h, false);
+        }
+      }
+
+      // Left Table of Contents toggle
+      var tocToggleBtn = byId('toc-toggle');
+      var tocSidebar = byId('toc-sidebar');
+      var tocStateLabel = byId('toc-state-label');
+
+      if (tocToggleBtn && tocSidebar) {
+        tocToggleBtn.addEventListener('click', function () {
+          var collapsed = tocSidebar.classList.toggle('collapsed');
+          if (tocStateLabel) {
+            tocStateLabel.textContent = collapsed ? '+' : 'Minimize';
+          }
+          setTimeout(resizeScenes, 260);
+        });
+      }
+
+      // Independently Minimizable Research Drawers
+      var drawerButtons = document.querySelectorAll('[data-drawer-toggle], .drawer-toggle');
+      for (var d = 0; d < drawerButtons.length; d++) {
+        drawerButtons[d].addEventListener('click', function () {
+          var targetId = this.getAttribute('data-drawer-toggle');
+          var bodyEl = targetId ? byId(targetId) : null;
+          if (!bodyEl) return;
+          var isHidden = bodyEl.classList.toggle('hidden');
+          this.textContent = isHidden ? 'Expand' : 'Minimize';
+        });
+      }
+
+      // Interactive Arrhenius & Damkohler Solver
+      function bindSimulators() {
+        var tempInput = byId('sim-temp');
+        var eaInput = byId('sim-ea');
+        var tauInput = byId('sim-tau');
+        var kOut = byId('sim-k-out');
+        var daOut = byId('sim-da-out');
+        var convOut = byId('sim-conv-out');
+
+        function updateKinetics() {
+          if (!tempInput || !eaInput || !tauInput) return;
+          var T = parseFloat(tempInput.value) || 465;
+          var Ea = parseFloat(eaInput.value) || 68500;
+          var tau = parseFloat(tauInput.value) || 14;
+          var R = 8.314;
+          var A = 2.4e7;
+          var k = A * Math.exp(-Ea / (R * T));
+          var da = k * tau;
+          var xPfr = 1 - Math.exp(-da);
+          if (kOut) kOut.textContent = k.toExponential(3) + ' s⁻¹';
+          if (daOut) daOut.textContent = da.toFixed(3);
+          if (convOut) convOut.textContent = (xPfr * 100).toFixed(2) + '%';
+        }
+
+        if (tempInput) tempInput.addEventListener('input', updateKinetics);
+        if (eaInput) eaInput.addEventListener('input', updateKinetics);
+        if (tauInput) tauInput.addEventListener('input', updateKinetics);
+        updateKinetics();
+      }
+
+      // Build 11 Distinct White / Crimson Red / Obsidian Black 3D Geometries
+      function buildDomainGeometry(index) {
+        var group = new THREE.Group();
+        var crimsonMat = new THREE.MeshStandardMaterial({
+          color: 0xdc2626,
+          roughness: 0.25,
+          metalness: 0.35
+        });
+        var darkMat = new THREE.MeshStandardMaterial({
+          color: 0x0a0a0a,
+          roughness: 0.32,
+          metalness: 0.65
+        });
+        var whiteMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 0.2,
+          metalness: 0.15
+        });
+        var wireMat = new THREE.MeshBasicMaterial({
+          color: 0xdc2626,
+          wireframe: true
+        });
+
+        var idx = index % 11;
+        if (idx === 0) {
+          // I. Spectral Eigen-Manifold Knot & Discretization Mesh
+          var knot = new THREE.Mesh(new THREE.TorusKnotGeometry(1.4, 0.36, 150, 22, 2, 3), crimsonMat);
+          var cage = new THREE.Mesh(new THREE.IcosahedronGeometry(2.35, 1), wireMat);
+          group.add(knot, cage);
+        } else if (idx === 1) {
+          // II. Multi-Unit Recycle & Purge Loop Topology
+          var drum = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 2.7, 36), darkMat);
+          var loopA = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.14, 18, 64), crimsonMat);
+          loopA.rotation.x = Math.PI / 3;
+          var loopB = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.1, 16, 48), crimsonMat);
+          loopB.rotation.y = Math.PI / 2.4;
+          group.add(drum, loopA, loopB);
+        } else if (idx === 2) {
+          // III. Vapor-Liquid Coexistence Dome & Critical Point
+          var dome = new THREE.Mesh(new THREE.SphereGeometry(1.8, 36, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), crimsonMat);
+          dome.position.y = -0.55;
+          var crit = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), darkMat);
+          crit.position.y = 1.4;
+          var base = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.08, 48), darkMat);
+          base.position.y = -0.58;
+          group.add(dome, crit, base);
+        } else if (idx === 3) {
+          // IV. Cylindrical Conduit Viscous Sublayer & Helical Streamlines
+          var coreAxis = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.8, 24), darkMat);
+          coreAxis.rotation.z = Math.PI / 2;
+          group.add(coreAxis);
+          for (var s = 0; s < 16; s++) {
+            var bead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 18), s % 2 === 0 ? crimsonMat : darkMat);
+            var angle = s * 0.62;
+            bead.position.set(-1.65 + s * 0.22, Math.cos(angle) * 1.15, Math.sin(angle) * 1.15);
+            group.add(bead);
+          }
+        } else if (idx === 4) {
+          // V. Countercurrent Fractionating Tray Cascade
+          var tieRodA = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.8, 16), darkMat);
+          tieRodA.position.set(1.05, 0, 0);
+          var tieRodB = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.8, 16), darkMat);
+          tieRodB.position.set(-1.05, 0, 0);
+          group.add(tieRodA, tieRodB);
+          for (var t = -3; t <= 3; t++) {
+            var tray = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.18, 1.18, 0.1, 32),
+              t === 0 ? crimsonMat : (t % 2 === 0 ? darkMat : whiteMat)
+            );
+            tray.position.y = t * 0.52;
+            group.add(tray);
+          }
+        } else if (idx === 5) {
+          // VI. Porous Catalytic Pellet Lattice
+          for (var x = -1; x <= 1; x++) {
+            for (var y = -1; y <= 1; y++) {
+              for (var z = -1; z <= 1; z++) {
+                var pellet = new THREE.Mesh(
+                  new THREE.DodecahedronGeometry(0.38, 0),
+                  (x + y + z) % 2 === 0 ? crimsonMat : darkMat
+                );
+                pellet.position.set(x * 0.96, y * 0.96, z * 0.96);
+                group.add(pellet);
+              }
+            }
+          }
+        } else if (idx === 6) {
+          // VII. Closed-Loop Pole-Zero & Nyquist Stability Locus
+          var outerOrb = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.13, 20, 72), darkMat);
+          var innerOrb = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.17, 20, 64), crimsonMat);
+          innerOrb.rotation.x = Math.PI / 2;
+          var corePole = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 24), crimsonMat);
+          group.add(outerOrb, innerOrb, corePole);
+        } else if (idx === 7) {
+          // VIII. Pinch Composite Heat Exchanger Network Matrix
+          for (var b = -2; b <= 2; b++) {
+            var hotTube = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.6, 16), crimsonMat);
+            hotTube.rotation.z = Math.PI / 2;
+            hotTube.position.set(0, b * 0.48, 0.48);
+            var coldTube = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.6, 16), darkMat);
+            coldTube.rotation.x = Math.PI / 2;
+            coldTube.position.set(b * 0.48, 0, -0.48);
+            group.add(hotTube, coldTube);
+          }
+        } else if (idx === 8) {
+          // IX. Pressurized Containment Vessel & Relief Stack
+          var vessel = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 2.3, 36), darkMat);
+          var domeCap = new THREE.Mesh(new THREE.SphereGeometry(1.25, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), crimsonMat);
+          domeCap.position.y = 1.15;
+          var stack = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.95, 24), crimsonMat);
+          stack.position.y = 2.65;
+          group.add(vessel, domeCap, stack);
+        } else if (idx === 9) {
+          // X. Pilot Unit Operations Skid & Orthogonal Sensor Frame
+          var frame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.5, 2.5), wireMat);
+          var colA = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 2.3, 28), crimsonMat);
+          colA.position.x = -0.58;
+          var colB = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 1.75, 28), darkMat);
+          colB.position.x = 0.58;
+          group.add(frame, colA, colB);
+        } else {
+          // XI. Helical Macromolecular & Electrochemical Double-Layer
+          for (var h = 0; h < 22; h++) {
+            var theta = h * 0.42;
+            var yPos = -2.0 + h * 0.19;
+            var nodeA = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), crimsonMat);
+            nodeA.position.set(Math.cos(theta) * 1.2, yPos, Math.sin(theta) * 1.2);
+            var nodeB = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), darkMat);
+            nodeB.position.set(-Math.cos(theta) * 1.2, yPos, -Math.sin(theta) * 1.2);
+            group.add(nodeA, nodeB);
+          }
+        }
+
+        return group;
+      }
+
+      function initScenes() {
+        if (typeof THREE === 'undefined') return;
+        var canvases = document.querySelectorAll('.domain-canvas');
+        for (var i = 0; i < canvases.length; i++) {
+          var canvas = canvases[i];
+          var container = canvas.parentElement;
+          if (!container) continue;
+
+          var domainIdx = parseInt(canvas.getAttribute('data-domain') || i, 10) || i;
+          var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+          var scene = new THREE.Scene();
+          var camera = new THREE.PerspectiveCamera(40, 1.8, 0.1, 100);
+          camera.position.set(0, 0.55, 5.4);
+
+          var ambient = new THREE.AmbientLight(0xffffff, 0.9);
+          var keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+          keyLight.position.set(5, 7, 6);
+          var rimLight = new THREE.PointLight(0xdc2626, 1.45, 22);
+          rimLight.position.set(-4, -3, 4);
+          scene.add(ambient, keyLight, rimLight);
+
+          var model = buildDomainGeometry(domainIdx);
+          scene.add(model);
+
+          var state = {
+            index: domainIdx,
+            container: container,
+            renderer: renderer,
+            scene: scene,
+            camera: camera,
+            model: model,
+            isDragging: false,
+            prevX: 0,
+            prevY: 0,
+            rotX: 0.24,
+            rotY: domainIdx * 0.45,
+            pulse: 0
+          };
+
+          (function (st) {
+            canvas.addEventListener('pointerdown', function (ev) {
+              st.isDragging = true;
+              st.prevX = ev.clientX;
+              st.prevY = ev.clientY;
+            });
+            window.addEventListener('pointerup', function () {
+              st.isDragging = false;
+            });
+            window.addEventListener('pointermove', function (ev) {
+              if (!st.isDragging) return;
+              var dx = ev.clientX - st.prevX;
+              var dy = ev.clientY - st.prevY;
+              st.prevX = ev.clientX;
+              st.prevY = ev.clientY;
+              st.rotY += dx * 0.01;
+              st.rotX += dy * 0.01;
+            });
+          })(state);
+
+          scenes.push(state);
+        }
+
+        var triggers = document.querySelectorAll('[data-scene-trigger]');
+        for (var t = 0; t < triggers.length; t++) {
+          triggers[t].addEventListener('click', function () {
+            var idx = parseInt(this.getAttribute('data-scene-trigger'), 10);
+            var mode = this.getAttribute('data-mode') || 'nominal';
+            activeModes[idx] = mode;
+            if (scenes[idx]) {
+              scenes[idx].pulse = 1.0;
+            }
+          });
+        }
+
+        resizeScenes();
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        var scrollY = window.scrollY || window.pageYOffset || 0;
+
+        for (var i = 0; i < scenes.length; i++) {
+          var st = scenes[i];
+          if (!st || !st.renderer || !st.scene || !st.camera || !st.model) continue;
+
+          if (!st.isDragging) {
+            st.rotY += 0.005;
+          }
+          if (st.pulse > 0) {
+            st.pulse = Math.max(0, st.pulse - 0.02);
+          }
+
+          var scaleFactor = 1 + st.pulse * 0.16;
+          st.model.scale.set(scaleFactor, scaleFactor, scaleFactor);
+          st.model.rotation.y = st.rotY + scrollY * 0.0007;
+          st.model.rotation.x = st.rotX + Math.sin(scrollY * 0.0014 + i) * 0.18;
+
+          st.renderer.render(st.scene, st.camera);
+        }
+      }
+
+      window.addEventListener('resize', resizeScenes);
+
+      // =========================================================================
+      // DELTA PERIMETER OBSERVER & GEMINI ACADEMIC AI SIDEBAR
+      // =========================================================================
+      function initDeltaAI() {
+        var observer = byId('delta-observer');
+        var speech = byId('delta-speech');
+        var pupil = byId('delta-eye-pupil');
+        var sidebar = byId('delta-sidebar');
+        var backdrop = byId('delta-sidebar-backdrop');
+        var closeBtn = byId('delta-close-btn');
+        var form = byId('delta-form');
+        var input = byId('delta-input');
+        var sendBtn = byId('delta-send-btn');
+        var messagesEl = byId('delta-messages');
+        var presets = document.querySelectorAll('.delta-preset');
+
+        if (!observer || !sidebar) return;
+
+        var mouseX = window.innerWidth - 60;
+        var mouseY = 120;
+        var deltaX = window.innerWidth - 58;
+        var deltaY = 120;
+        var margin = 12;
+        var size = 46;
+
+        // Project cursor onto nearest viewport border so Delta patrols the frame edge
+        function computeBorderTarget(cx, cy) {
+          var maxX = Math.max(margin, window.innerWidth - size - margin);
+          var maxY = Math.max(margin, window.innerHeight - size - margin);
+          var clampedX = Math.min(maxX, Math.max(margin, cx - size / 2));
+          var clampedY = Math.min(maxY, Math.max(margin, cy - size / 2));
+
+          var dLeft = cx;
+          var dRight = window.innerWidth - cx;
+          var dTop = cy;
+          var dBottom = window.innerHeight - cy;
+          var minDist = Math.min(dLeft, dRight, dTop, dBottom);
+
+          if (minDist === dRight) {
+            return { x: maxX, y: clampedY, edge: 'right' };
+          } else if (minDist === dLeft) {
+            return { x: margin, y: clampedY, edge: 'left' };
+          } else if (minDist === dTop) {
+            return { x: clampedX, y: margin, edge: 'top' };
+          } else {
+            return { x: clampedX, y: maxY, edge: 'bottom' };
+          }
+        }
+
+        window.addEventListener('pointermove', function (e) {
+          mouseX = e.clientX;
+          mouseY = e.clientY;
+        });
+
+        function updateDeltaMotion() {
+          var target = computeBorderTarget(mouseX, mouseY);
+          deltaX += (target.x - deltaX) * 0.14;
+          deltaY += (target.y - deltaY) * 0.14;
+
+          observer.style.left = Math.round(deltaX) + 'px';
+          observer.style.top = Math.round(deltaY) + 'px';
+
+          // Position speech bubble inward away from whichever border Delta is on
+          if (speech) {
+            if (target.edge === 'right') {
+              speech.style.right = '54px';
+              speech.style.left = 'auto';
+              speech.style.top = '10px';
+              speech.style.bottom = 'auto';
+            } else if (target.edge === 'left') {
+              speech.style.left = '54px';
+              speech.style.right = 'auto';
+              speech.style.top = '10px';
+              speech.style.bottom = 'auto';
+            } else if (target.edge === 'top') {
+              speech.style.left = '-36px';
+              speech.style.right = 'auto';
+              speech.style.top = '52px';
+              speech.style.bottom = 'auto';
+            } else {
+              speech.style.left = '-36px';
+              speech.style.right = 'auto';
+              speech.style.bottom = '52px';
+              speech.style.top = 'auto';
+            }
+          }
+
+          // Track user cursor with inner pupil inside the triangle sclera
+          if (pupil) {
+            var centerX = deltaX + size / 2;
+            var centerY = deltaY + size * 0.61;
+            var dx = mouseX - centerX;
+            var dy = mouseY - centerY;
+            var angle = Math.atan2(dy, dx);
+            var dist = Math.min(4.2, Math.hypot(dx, dy) * 0.03);
+            var px = Math.cos(angle) * dist;
+            var py = Math.sin(angle) * (dist * 0.62);
+            pupil.setAttribute('transform', 'translate(' + px.toFixed(2) + ',' + py.toFixed(2) + ')');
+          }
+
+          requestAnimationFrame(updateDeltaMotion);
+        }
+        updateDeltaMotion();
+
+        // Trigger "Analyze with AI" speech bubble exactly 6 seconds after page entry
+        setTimeout(function () {
+          if (speech && !sidebar.classList.contains('open')) {
+            speech.classList.add('visible');
+          }
+        }, 6000);
+
+        function openDeltaSidebar() {
+          sidebar.classList.add('open');
+          if (backdrop) backdrop.classList.add('open');
+          if (speech) speech.classList.remove('visible');
+          if (input) setTimeout(function () { input.focus(); }, 180);
+        }
+
+        function closeDeltaSidebar() {
+          sidebar.classList.remove('open');
+          if (backdrop) backdrop.classList.remove('open');
+        }
+
+        observer.addEventListener('click', openDeltaSidebar);
+        observer.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openDeltaSidebar();
+          }
+        });
+        if (closeBtn) closeBtn.addEventListener('click', closeDeltaSidebar);
+        if (backdrop) backdrop.addEventListener('click', closeDeltaSidebar);
+
+        for (var p = 0; p < presets.length; p++) {
+          presets[p].addEventListener('click', function () {
+            if (!input) return;
+            input.value = this.textContent.trim();
+            form.dispatchEvent(new Event('submit', { cancelable: true }));
+          });
+        }
+
+        var chatHistory = [];
+        var systemPrompt = [
+          "You are Delta, an intelligent, articulate, and responsive conversational and analytical AI embedded within CHEMDYN (Chemical Engineering Observatory), authored and curated by Rushil Jilla - Independent Researcher.",
+          "Typo & Misspelling Tolerance: Users may type quickly with typos, phonetic misspellings, transposed letters, or missing characters (e.g., 'enginerring', 'termodynamics', 'distilation', 'navir stoks', 'helo', 'thnaks'). Always infer their intended meaning seamlessly and answer clearly without criticizing their spelling.",
+          "Conversational & Analytical Adaptability: Respond naturally, politely, and thoughtfully to ANY message—whether it is a casual greeting ('hello', 'hi', 'hey', 'how are you', 'thanks'), a general philosophical remark, or a complex technical inquiry. Never treat greetings or everyday conversation like a physics problem. Keep a composed, intelligent, respectful, and scholarly demeanor without slang, emojis, or goofiness.",
+          "Universal Engineering & CHEMDYN Mastery: When the user asks a technical, scientific, mathematical, or engineering question—covering any of the 11 Chemical Engineering domains in CHEMDYN or any branch of Mechanical, Electrical, Aerospace, Civil, Structural, Materials, Nuclear, Biomedical, or Computer Engineering—provide clear, accurate explanations, physical intuition, and rigorous LaTeX equations ($...$ inline, $$...$$ display)."
+        ].join("\n");
+
+        function formatDeltaMarkup(rawText) {
+          return rawText
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n\n+/g, '</p><p class="mt-2">')
+            .replace(/\n/g, '<br/>');
+        }
+
+        function typesetMathIn(el) {
+          if (typeof renderMathInElement === 'function') {
+            try {
+              renderMathInElement(el, {
+                delimiters: [
+                  { left: '$$', right: '$$', display: true },
+                  { left: '$', right: '$', display: false },
+                  { left: '\\(', right: '\\)', display: false },
+                  { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+              });
+            } catch (e) {}
+          }
+        }
+
+        function appendMessage(role, rawText, useTypewriter) {
+          var wrapper = document.createElement('div');
+          if (role === 'user') {
+            wrapper.className = 'rounded-2xl border border-black/20 p-3.5 bg-white shadow-sm delta-msg-enter';
+            wrapper.innerHTML = '<div class="text-[11px] font-bold uppercase tracking-wider text-black mb-1">Researcher</div><div class="text-black whitespace-pre-wrap"></div>';
+            wrapper.lastChild.textContent = rawText;
+            messagesEl.appendChild(wrapper);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+            return Promise.resolve(wrapper);
+          }
+
+          wrapper.className = 'rounded-2xl border border-black/15 border-l-4 border-l-red-600 p-3.5 bg-zinc-50/85 shadow-sm delta-msg-enter';
+          var header = document.createElement('div');
+          header.className = 'text-[11px] font-bold uppercase tracking-wider text-red-600 mb-1';
+          header.textContent = 'Delta';
+          var body = document.createElement('div');
+          body.className = 'text-black space-y-2 leading-relaxed';
+          wrapper.appendChild(header);
+          wrapper.appendChild(body);
+          messagesEl.appendChild(wrapper);
+
+          if (!useTypewriter) {
+            body.innerHTML = '<p>' + formatDeltaMarkup(rawText) + '</p>';
+            typesetMathIn(wrapper);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+            return Promise.resolve(wrapper);
+          }
+
+          // Fast typewriter streaming effect
+          return new Promise(function (resolve) {
+            var idx = 0;
+            var len = rawText.length;
+            var step = Math.max(4, Math.ceil(len / 55));
+            function tick() {
+              idx = Math.min(len, idx + step);
+              var slice = rawText.slice(0, idx);
+              body.innerHTML = '<p>' + formatDeltaMarkup(slice) + (idx < len ? '<span class="inline-block w-1.5 h-3.5 bg-red-600 ml-0.5 align-middle rounded-sm"></span>' : '') + '</p>';
+              messagesEl.scrollTop = messagesEl.scrollHeight;
+              if (idx < len) {
+                setTimeout(tick, 14);
+              } else {
+                typesetMathIn(wrapper);
+                messagesEl.scrollTop = messagesEl.scrollHeight;
+                resolve(wrapper);
+              }
+            }
+            tick();
+          });
+        }
+
+        // Damerau-Levenshtein Edit Distance for Fuzzy Spelling & Typo Inference
+        function editDistance(a, b) {
+          var m = a.length;
+          var n = b.length;
+          if (Math.abs(m - n) > 3) return 99;
+          var dp = [];
+          for (var i = 0; i <= m; i++) {
+            dp[i] = [i];
+          }
+          for (var j = 0; j <= n; j++) {
+            dp[0][j] = j;
+          }
+          for (var i = 1; i <= m; i++) {
+            for (var j = 1; j <= n; j++) {
+              var cost = a[i - 1] === b[j - 1] ? 0 : 1;
+              dp[i][j] = Math.min(
+                dp[i - 1][j] + 1,
+                dp[i][j - 1] + 1,
+                dp[i - 1][j - 1] + cost
+              );
+              if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+                dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+              }
+            }
+          }
+          return dp[m][n];
+        }
+
+        // Phonetic / consonant skeleton helper for severe misspellings
+        function skeleton(w) {
+          return w.replace(/[aeiouy]+/g, '').replace(/(.)\1+/g, '$1');
+        }
+
+        var canonicalVocab = [
+          'hello', 'hi', 'hey', 'greetings', 'thanks', 'thank', 'goodbye', 'bye',
+          'what', 'explain', 'define', 'describe', 'derive', 'compare', 'versus',
+          'chemdyn', 'observatory', 'rushil', 'jilla', 'delta',
+          'engineering', 'chemical', 'mechanical', 'electrical', 'aerospace', 'civil', 'structural', 'nuclear', 'biomedical', 'materials', 'software',
+          'thermodynamics', 'fugacity', 'robinson', 'peng', 'entropy', 'enthalpy', 'gibbs', 'exergy', 'carnot', 'rankine', 'azeotrope', 'equilibrium', 'equilibria', 'activity', 'nrtl', 'uniquac',
+          'kinetics', 'reactor', 'thiele', 'modulus', 'effectiveness', 'catalyst', 'catalysis', 'arrhenius', 'damkohler', 'langmuir', 'conversion', 'selectivity', 'runaway', 'cstr', 'pfr',
+          'transport', 'navier', 'stokes', 'reynolds', 'fick', 'diffusion', 'viscosity', 'conduction', 'convection', 'radiation', 'ergun', 'boundary', 'turbulent', 'laminar', 'nusselt', 'sherwood', 'fluid',
+          'distillation', 'mccabe', 'thiele', 'separation', 'absorption', 'stripping', 'membrane', 'adsorption', 'crystallization', 'filtration', 'reflux', 'fenske', 'underwood', 'extraction', 'column',
+          'control', 'nyquist', 'bode', 'laplace', 'transfer', 'stability', 'feedback', 'feedforward', 'mpc', 'rga', 'pid',
+          'pinch', 'exchanger', 'design', 'economics', 'npv', 'irr', 'capex', 'opex', 'minlp', 'optimization', 'flowsheet',
+          'safety', 'hazop', 'diers', 'bleve', 'lopa', 'relief', 'dispersion', 'flammability', 'environment', 'ethics', 'wastewater', 'scrubber',
+          'balance', 'stoichiometry', 'recycle', 'purge', 'flame', 'adiabatic', 'polymer', 'electrochemistry', 'battery', 'nernst', 'butler', 'volmer', 'bioprocess', 'enzyme', 'monod', 'semiconductor', 'colloid',
+          'beam', 'stress', 'strain', 'mises', 'torque', 'buckling', 'fatigue', 'fracture', 'elastic',
+          'circuit', 'maxwell', 'voltage', 'current', 'mosfet', 'impedance', 'capacitor', 'inductor', 'resistor', 'transistor', 'fourier',
+          'rocket', 'mach', 'compressible', 'propulsion', 'orbit', 'nozzle', 'aerodynamic', 'supersonic', 'turbine',
+          'neutron', 'fission', 'fusion', 'criticality', 'radiation', 'isotope'
+        ];
+
+        function normalizeMisspelledText(text) {
+          var rawTokens = text.toLowerCase().replace(/[^\w\s\-\+\^\=\/\*\(\)]/g, ' ').split(/\s+/).filter(Boolean);
+          var correctedTokens = [];
+          var correctionsMade = [];
+
+          for (var i = 0; i < rawTokens.length; i++) {
+            var tok = rawTokens[i];
+            if (tok.length <= 2 || /^\d+$/.test(tok) || canonicalVocab.indexOf(tok) !== -1) {
+              correctedTokens.push(tok);
+              continue;
+            }
+            var bestWord = tok;
+            var bestScore = 999;
+            var tokSkel = skeleton(tok);
+
+            for (var v = 0; v < canonicalVocab.length; v++) {
+              var cand = canonicalVocab[v];
+              var maxAllowed = cand.length <= 4 ? 1 : (cand.length <= 7 ? 2 : 3);
+              var dist = editDistance(tok, cand);
+              if (dist <= maxAllowed && dist < bestScore) {
+                bestScore = dist;
+                bestWord = cand;
+              } else if (tok.length >= 5 && cand.length >= 5 && tokSkel === skeleton(cand) && Math.abs(tok.length - cand.length) <= 3 && bestScore > 2) {
+                bestScore = 2;
+                bestWord = cand;
+              }
+            }
+            correctedTokens.push(bestWord);
+            if (bestWord !== tok) {
+              correctionsMade.push({ from: tok, to: bestWord });
+            }
+          }
+
+          return {
+            normalized: correctedTokens.join(' '),
+            tokens: correctedTokens,
+            corrections: correctionsMade
+          };
+        }
+
+        function synthesizeLocalChemdynResponse(query) {
+          var raw = (query || '').trim();
+          var inferred = normalizeMisspelledText(raw);
+          var cleanWords = inferred.normalized;
+          var tokens = inferred.tokens;
+
+          var inferencePrefix = '';
+          if (inferred.corrections.length > 0) {
+            var pairs = inferred.corrections.map(function (c) {
+              return '*' + c.from + '* → **' + c.to + '**';
+            }).join(', ');
+            inferencePrefix = '_Inferred spelling: ' + pairs + '_\n\n';
+          }
+
+          function hasAny(words) {
+            for (var i = 0; i < words.length; i++) {
+              if (cleanWords.indexOf(words[i]) !== -1) return true;
+            }
+            return false;
+          }
+
+          function scoreKeywords(words) {
+            var score = 0;
+            for (var i = 0; i < words.length; i++) {
+              if (cleanWords.indexOf(words[i]) !== -1) score += (words[i].length > 5 ? 2 : 1);
+            }
+            return score;
+          }
+
+          // 0. Natural Conversational Greetings, Social Check-Ins & General Remarks
+          var greetingSet = ['hello', 'hi', 'hey', 'greetings', 'yo', 'sup', 'howdy', 'hola'];
+          var isPureGreeting = tokens.length <= 4 && tokens.some(function (t) {
+            return greetingSet.indexOf(t) !== -1;
+          }) && !hasAny(['what', 'how', 'why', 'derive', 'explain', 'calculate', 'equation', 'thermodynamics', 'reactor', 'engineering']);
+
+          if (isPureGreeting || greetingSet.indexOf(cleanWords) !== -1) {
+            return inferencePrefix + "Hello. I am **Delta**, your conversational and analytical assistant inside the **CHEMDYN Observatory** curated by **Rushil Jilla - Independent Researcher**. Whether you would like to discuss everyday ideas, explore any of the eleven Chemical Engineering domains on this page, or work through equations across mechanical, electrical, aerospace, civil, or computational engineering, how may I assist you today?";
+          }
+
+          if (hasAny(['how are you', 'how is it going', 'how are things', 'whats up', 'what is up', 'are you there', 'can you hear me'])) {
+            return inferencePrefix + "I am operating smoothly and ready to assist you. You can speak with me naturally about any topic—or ask me to break down concepts, equations, or designs across Chemical Engineering and all engineering disciplines.";
+          }
+
+          if (hasAny(['thank', 'thanks', 'appreciate', 'good job', 'nice', 'awesome', 'cool', 'great', 'ok', 'okay', 'got it', 'understood']) && tokens.length <= 5) {
+            return inferencePrefix + "You are very welcome. Whenever you are ready to explore another topic, ask a question, or test an engineering derivation, just let me know.";
+          }
+
+          if (hasAny(['bye', 'goodbye', 'see you', 'later', 'exit']) && tokens.length <= 4) {
+            return inferencePrefix + "Goodbye. Feel free to click the Delta observer along the border whenever you wish to resume our discussion.";
+          }
+
+          // Detect interrogative / conceptual framing
+          var isWhatIs = /^(what is|whats|define|explain|describe|tell me about|overview of|meaning of|purpose of|why is|how does)\b/.test(cleanWords);
+          var isCompare = /\b(vs|versus|difference between|compare|comparison|contrast)\b/.test(cleanWords);
+
+          // 1. Meta-Observatory & Authorship Recognition
+          if (hasAny(['chemdyn', 'observatory', 'rushil', 'jilla', 'this website', 'this site', 'this platform', 'who are you', 'what is delta', 'your name'])) {
+            if (hasAny(['who are you', 'what is delta', 'your name', 'delta'])) {
+              return inferencePrefix + [
+                "I am **Delta**, an interactive conversational and engineering intelligence integrated into **CHEMDYN**, authored by **Rushil Jilla - Independent Researcher**.",
+                "I am built to hold natural conversations as well as provide deep, structured explanations across all eleven Chemical Engineering domains in CHEMDYN and every major branch of engineering."
+              ].join("\n\n");
+            }
+            return inferencePrefix + [
+              "**CHEMDYN // Chemical Engineering Observatory**",
+              "**CHEMDYN** is an interactive academic observatory and reference archive created by **Rushil Jilla - Independent Researcher**.",
+              "It organizes the entire discipline into **eleven interconnected domains**—spanning Applied Mathematics & Chemistry, Material & Energy Balances, Chemical Thermodynamics, Transport Phenomena, Separation Processes, Reaction Engineering, Process Control, Design & Economics, Safety & Sustainability, Experimental Metrology, and Modern Frontiers—paired with interactive 3D models, primary literature citations, and mathematical formulations."
+            ].join("\n\n");
+          }
+
+          // 2. Broad Philosophical / Foundational Query: "What is Engineering?"
+          if (isWhatIs && (cleanWords === 'what is engineering' || cleanWords === 'whats engineering' || cleanWords === 'define engineering' || cleanWords === 'explain engineering' || (hasAny(['engineering']) && tokens.length <= 5 && !hasAny(['chemical', 'mechanical', 'electrical', 'civil', 'aerospace', 'nuclear', 'software', 'biomedical', 'materials'])))) {
+            return inferencePrefix + [
+              "**What Is Engineering?**",
+              "**Engineering** is the discipline of applying mathematics, physics, chemistry, and systems thinking to design, build, analyze, and optimize structures, machines, chemical processes, electronic devices, and infrastructure that solve real-world problems safely and efficiently.",
+              "Across every branch—whether civil, mechanical, electrical, chemical, aerospace, or software—engineering rests on three universal pillars:",
+              "1. **Conservation Laws:** Tracking mass, momentum, energy, and charge across system boundaries:\n$$\\frac{d}{dt}\\int_{\\Omega} \\rho \\psi\\,dV + \\oint_{\\partial\\Omega} \\rho\\psi(\\mathbf{v}\\cdot\\mathbf{n})\\,dA = -\\oint_{\\partial\\Omega} \\mathbf{J}_{\\psi}\\cdot\\mathbf{n}\\,dA + \\int_{\\Omega} \\sigma_{\\psi}\\,dV$$",
+              "2. **Constitutive Material Laws:** Describing how real materials respond to forces, heat, voltage, or concentration gradients.",
+              "3. **Design Under Constraints:** Balancing performance, cost, thermodynamics, reliability, and public safety."
+            ].join("\n\n");
+          }
+
+          // 3. Broad Query: "What is Chemical Engineering?"
+          if (isWhatIs && hasAny(['chemical engineering', 'chemical engineer']) && tokens.length <= 6) {
+            return inferencePrefix + [
+              "**What Is Chemical Engineering?**",
+              "**Chemical Engineering** is the branch of engineering focused on designing, scaling, controlling, and optimizing processes that transform raw materials and energy into useful fuels, medicines, polymers, clean water, semiconductors, and industrial chemicals.",
+              "While chemistry studies reactions at the molecular bench scale, chemical engineering combines **thermodynamics** and **reaction kinetics** with **fluid mechanics, heat transfer, and mass transfer** (Transport Phenomena), **unit operations** (such as distillation and catalysis), **process control**, and **safety engineering** to run continuous industrial systems reliably."
+            ].join("\n\n");
+          }
+
+          // 4. Score all technical knowledge modules using fuzzy-corrected tokens
+          var modules = [
+            {
+              id: 'solid_mech',
+              score: scoreKeywords(['beam', 'stress', 'strain', 'solid', 'mises', 'structural', 'mechanical', 'truss', 'deflection', 'torque', 'buckling', 'fatigue', 'fracture', 'elastic', 'young']),
+              render: function () {
+                return [
+                  "**Continuum Solid Mechanics, Beam Bending & Yield Criteria**",
+                  "Under small-strain linear elasticity, equilibrium $\\nabla \\cdot \\boldsymbol{\\sigma} + \\mathbf{b} = \\rho \\ddot{\\mathbf{u}}$ couples with Hooke's law $\\sigma_{ij} = C_{ijkl}\\varepsilon_{kl}$. For an Euler-Bernoulli beam under distributed load $w(x)$, bending moment $M(x)$ and deflection $v(x)$ obey:",
+                  "$$EI \\frac{d^4 v}{dx^4} = w(x), \\qquad \\sigma_{xx}(x,y) = -\\frac{M(x)y}{I}, \\qquad \\tau_{xy} = \\frac{V(x)Q}{Ib}$$",
+                  "Ductile yielding is evaluated using the **von Mises criterion**:",
+                  "$$\\sigma_v = \\sqrt{\\frac{1}{2}\\left[(\\sigma_1 - \\sigma_2)^2 + (\\sigma_2 - \\sigma_3)^2 + (\\sigma_3 - \\sigma_1)^2\\right]} \\le \\sigma_y$$"
+                ].join("\n\n");
+              }
+            },
+            {
+              id: 'electromag',
+              score: scoreKeywords(['circuit', 'maxwell', 'voltage', 'current', 'mosfet', 'electrical', 'impedance', 'capacitor', 'inductor', 'resistor', 'semiconductor', 'transistor', 'signal', 'fourier', 'ohm', 'power']),
+              render: function () {
+                return [
+                  "**Electromagnetic Field Theory, Circuits & Semiconductor Devices**",
+                  "Macroscopic electrodynamics is governed by **Maxwell's equations**:",
+                  "$$\\nabla \\cdot \\mathbf{D} = \\rho_f, \\qquad \\nabla \\cdot \\mathbf{B} = 0, \\qquad \\nabla \\times \\mathbf{E} = -\\frac{\\partial \\mathbf{B}}{\\partial t}, \\qquad \\nabla \\times \\mathbf{H} = \\mathbf{J}_f + \\frac{\\partial \\mathbf{D}}{\\partial t}$$",
+                  "In AC circuits at angular frequency $\\omega$, impedance is $Z(j\\omega) = R + j(\\omega L - \\frac{1}{\\omega C})$. For an $n$-channel MOSFET in saturation ($V_{DS} \\ge V_{GS} - V_{th}$):",
+                  "$$I_D = \\frac{1}{2}\\mu_n C_{ox}\\frac{W}{L}(V_{GS} - V_{th})^2(1 + \\lambda V_{DS})$$"
+                ].join("\n\n");
+              }
+            },
+            {
+              id: 'aerospace',
+              score: scoreKeywords(['aerospace', 'rocket', 'mach', 'compressible', 'propulsion', 'orbit', 'nozzle', 'shock', 'aerodynamic', 'lift', 'drag', 'supersonic', 'turbine', 'jet']),
+              render: function () {
+                return [
+                  "**Compressible Gas Dynamics, Rocket Propulsion & Orbital Mechanics**",
+                  "For steady isentropic ideal-gas flow at Mach number $M = u/a$ with specific heat ratio $\\gamma$:",
+                  "$$\\frac{T_0}{T} = 1 + \\frac{\\gamma - 1}{2}M^2, \\qquad \\frac{P_0}{P} = \\left(1 + \\frac{\\gamma - 1}{2}M^2\\right)^{\\frac{\\gamma}{\\gamma - 1}}$$",
+                  "Rocket delta-v and Keplerian orbital speed follow the **Tsiolkovsky rocket equation** and **vis-viva equation**:",
+                  "$$\\Delta v = I_{sp} g_0 \\ln\\left(\\frac{m_0}{m_f}\\right), \\qquad v^2 = \\mu\\left(\\frac{2}{r} - \\frac{1}{a}\\right)$$"
+                ].join("\n\n");
+              }
+            },
+            {
+              id: 'nuclear',
+              score: scoreKeywords(['nuclear', 'neutron', 'fission', 'fusion', 'criticality', 'radiation', 'isotope', 'decay', 'shielding']),
+              render: function () {
+                return [
+                  "**Neutron Diffusion Theory & Reactor Criticality**",
+                  "In a multiplying fission medium, neutron flux $\\phi(\\mathbf{r}, t)$ satisfies the neutron diffusion balance:",
+                  "$$\\frac{1}{v}\\frac{\\partial \\phi}{\\partial t} = D\\nabla^2 \\phi - \\Sigma_a \\phi + \\nu \\Sigma_f \\phi + S_{\\text{ext}}$$",
+                  "Criticality ($k_{\\text{eff}} = 1$) occurs when geometric buckling $B_g^2$ equals material buckling $B_m^2 = (\\nu\\Sigma_f - \\Sigma_a)/D$."
+                ].join("\n\n");
+              }
+            },
+            {
+              id: 'thermo_eos',
+              score: scoreKeywords(['peng', 'robinson', 'fugacity', 'eos', 'thermodynamics', 'entropy', 'enthalpy', 'gibbs', 'exergy', 'carnot', 'rankine', 'vle', 'azeotrope', 'activity', 'nrtl', 'uniquac', 'phase', 'equilibrium', 'equilibria']),
+              render: function () {
+                return [
+                  "**Chemical Engineering Thermodynamics, Cubic EOS & Phase Equilibria (Domain III)**",
+                  "Real-fluid volumetric behavior and phase equilibria are modeled by cubic equations of state such as **Peng-Robinson**:",
+                  "$$P = \\frac{RT}{V - b} - \\frac{a(T)}{V(V + b) + b(V - b)}, \\qquad Z^3 - (1 - B)Z^2 + (A - 2B - 3B^2)Z - (AB - B^2 - B^3) = 0$$",
+                  "Integrating the residual chemical potential relation yields the analytical pure-component fugacity coefficient:",
+                  "$$\\ln \\phi = Z - 1 - \\ln(Z - B) - \\frac{A}{2\\sqrt{2}B}\\ln\\left(\\frac{Z + (1 + \\sqrt{2})B}{Z + (1 - \\sqrt{2})B}\\right)$$",
+                  "Across coexisting vapor and liquid phases, isofugacity ($\\hat{f}_i^V = \\hat{f}_i^L$) governs bubble/dew points and azeotropes."
+                ].join("\n\n");
+              }
+            },
+            {
+              id: 'kinetics_reactor',
+              score: scoreKeywords(['thiele', 'effectiveness', 'catalyst', 'catalysis', 'pore', 'reactor', 'kinetics', 'cstr', 'pfr', 'batch', 'arrhenius', 'damkohler', 'langmuir', 'rtd', 'residence', 'conversion', 'selectivity', 'runaway']),
+              render: function () {
+                return [
+                  "**Chemical Reaction Engineering, Heterogeneous Catalysis & Thiele Modulus (Domain VI)**",
+                  "Isothermal reactor sizing compares CSTR volume $V_{\\text{CSTR}} = \\frac{F_{A0}X}{-r_A|_{\\text{exit}}}$ against plug-flow integral volume $V_{\\text{PFR}} = F_{A0}\\int_0^X \\frac{dX}{-r_A(X)}$. Inside porous spherical catalyst pellets of radius $R$ and effective diffusivity $\\mathcal{D}_e$, internal diffusion competes with surface reaction via the **Thiele modulus** $\\phi_1$ and **effectiveness factor** $\\eta$:",
+                  "$$\\phi_1 = R\\sqrt{\\frac{k_1'' \\rho_c S_a}{\\mathcal{D}_e}}, \\qquad \\eta = \\frac{3}{\\phi_1^2}\\left(\\phi_1 \\coth \\phi_1 - 1\\right)$$"
+                ].join("\n\n");
+              }
+            },
+            {
+              id: 'pinch_design',
+              score: scoreKeywords(['pinch', 'mer', 'exchanger', 'design', 'economics', 'npv', 'irr', 'capex', 'opex', 'minlp', 'optimization', 'flowsheet', 'pfd', 'pid', 'douglas']),
+              render: function () {
+                return [
+                  "**Process Synthesis, Linnhoff Pinch Integration & Engineering Economics (Domain VIII)**",
+                  "Shifting hot streams down by $\\frac{1}{2}\\Delta T_{\\min}$ and cold streams up by $\\frac{1}{2}\\Delta T_{\\min}$ establishes interval enthalpy deficits $\\Delta H_k$ and exact minimum hot ($Q_{H,\\min}$) and cold ($Q_{C,\\min}$) utility targets.",
+                  "**Three Golden Rules of Maximum Energy Recovery (MER):**\n1. Never transfer heat across the pinch.\n2. Never use cold utilities above the pinch.\n3. Never use hot utilities below the pinch.",
+                  "Project profitability is evaluated via discounted cash-flow Net Present Value: $\\text{NPV} = \\sum_{t=0}^{N} \\frac{CF_t}{(1+i)^t}$."
+                ].join("\n\n");
+              }
+            },
+            {
+              id: 'separations',
+              score: scoreKeywords(['distillation', 'mccabe', 'separation', 'absorption', 'stripping', 'membrane', 'adsorption', 'crystallization', 'filtration', 'reflux', 'fenske', 'underwood', 'tray', 'column', 'extraction']),
+              render: function () {
+                return [
+                  "**Equilibrium-Staged & Rate-Controlled Separation Processes (Domain V)**",
+                  "Binary distillation stages step between the equilibrium curve and rectifying/stripping operating lines intersecting along the feed $q$-line:",
+                  "$$y_{n+1} = \\frac{R}{R+1}x_n + \\frac{x_D}{R+1}, \\qquad y = \\frac{q}{q-1}x - \\frac{z_F}{q-1}, \\qquad N_{\\min} = \\frac{\\ln[(x_D/(1-x_D))((1-x_B)/x_B)]}{\\ln \\alpha_{LK/HK}}$$"
+                ].join("\n\n");
+              }
+            },
+            {
+              id: 'transport',
+              score: scoreKeywords(['navier', 'stokes', 'transport', 'reynolds', 'fick', 'heat', 'mass', 'fluid', 'viscosity', 'conduction', 'convection', 'radiation', 'diffusion', 'ergun', 'boundary', 'turbulent', 'laminar', 'nusselt', 'sherwood']),
+              render: function () {
+                return [
+                  "**Transport Phenomena: Momentum, Energy & Mass Conservation (Domain IV)**",
+                  "Incompressible Newtonian fluid flow obeys the Navier-Stokes equation, coupled with Fickian-Stefan multicomponent diffusion:",
+                  "$$\\rho\\left(\\frac{\\partial \\mathbf{v}}{\\partial t} + \\mathbf{v}\\cdot\\nabla\\mathbf{v}\\right) = -\\nabla P + \\mu \\nabla^2 \\mathbf{v} + \\rho \\mathbf{g}, \\qquad \\mathbf{N}_A = -c\\mathcal{D}_{AB}\\nabla x_A + x_A(\\mathbf{N}_A + \\mathbf{N}_B)$$",
+                  "The **Chilton-Colburn analogy** unifies fluid friction with convective heat and mass transfer: $j_H = \\text{St}_H \\text{Pr}^{2/3} = \\text{St}_M \\text{Sc}^{2/3} = j_D = f/2$."
+                ].join("\n\n");
+              }
+            },
+            {
+              id: 'control',
+              score: scoreKeywords(['control', 'pid', 'nyquist', 'bode', 'mpc', 'rga', 'laplace', 'transfer', 'stability', 'feedback', 'feedforward', 'pole', 'zero', 'dead time']),
+              render: function () {
+                return [
+                  "**Process Dynamics, Closed-Loop Stability & Advanced Control (Domain VII)**",
+                  "Linearized deviation-variable ODEs transform into Laplace transfer functions $G_p(s) = \\frac{K_p(1-\\tau_a s)e^{-\\theta s}}{(\\tau_1 s+1)(\\tau_2 s+1)}$. Closed-loop stability requires all roots of $1 + G_c(s)G_v(s)G_p(s)G_m(s) = 0$ to lie in the open left-half complex plane. Multivariable systems are paired via Bristol's Relative Gain Array $\\Lambda = \\mathbf{K} \\otimes (\\mathbf{K}^{-1})^T$ and controlled via **Model Predictive Control (MPC)**."
+                ].join("\n\n");
+              }
+            },
+            {
+              id: 'safety_env',
+              score: scoreKeywords(['safety', 'hazop', 'diers', 'bleve', 'lopa', 'relief', 'dispersion', 'flammability', 'environment', 'lca', 'ethics', 'wastewater', 'scrubber', 'green']),
+              render: function () {
+                return [
+                  "**Process Safety, Consequence Modeling & Environmental Stewardship (Domain IX)**",
+                  "Choked gas discharge through relief valves follows $\\dot{m}_{\\text{choked}} = C_d A P_0 \\sqrt{\\frac{\gamma M}{R T_0}\\left(\\frac{2}{\\gamma+1}\\right)^{\\frac{\\gamma+1}{\\gamma-1}}}$. Two-phase runaway venting is sized via DIERS methods, hazards are mitigated via HAZOP/LOPA safeguards, and sustainability is quantified through cradle-to-gate Life Cycle Assessment (LCA)."
+                ].join("\n\n");
+              }
+            },
+            {
+              id: 'frontiers_meb',
+              score: scoreKeywords(['balance', 'stoichiometry', 'recycle', 'purge', 'flame', 'adiabatic', 'polymer', 'electrochemistry', 'battery', 'fuel cell', 'nernst', 'butler', 'volmer', 'bioprocess', 'enzyme', 'monod', 'semiconductor', 'dlvo', 'colloid', 'math', 'ode', 'pde']),
+              render: function () {
+                return [
+                  "**Material/Energy Balances & Specialized Engineering Frontiers (Domains I, II & XI)**",
+                  "Macroscopic flowsheets close unsteady species balances $\\frac{dN_i}{dt} = \\dot{N}_{i,\\text{in}} - \\dot{N}_{i,\\text{out}} + \\sum_r \\nu_{ir}\\dot{\\xi}_r$ alongside enthalpy balances. At specialized frontiers, **Butler-Volmer** kinetics ($i = i_0[\\exp(\\alpha_a F\\eta_s/RT) - \\exp(-\\alpha_c F\\eta_s/RT)]$), **Flory-Huggins** polymer thermodynamics, **Monod** bioreactor growth, and **DLVO** colloidal potentials extend continuum principles to nanoscale and bio-electrochemical systems."
+                ].join("\n\n");
+              }
+            }
+          ];
+
+          modules.sort(function (a, b) { return b.score - a.score; });
+
+          if (modules[0].score > 0) {
+            if (isCompare && modules[1] && modules[1].score > 0) {
+              return inferencePrefix + [
+                "**Comparative Engineering Analysis: " + raw + "**",
+                modules[0].render(),
+                "---",
+                modules[1].render()
+              ].join("\n\n");
+            }
+            return inferencePrefix + modules[0].render();
+          }
+
+          // 5. Natural, Helpful Conversational + Analytical Response for Any Other Input
+          return inferencePrefix + [
+            "Regarding **\"" + raw + "\"**: I am ready to discuss this either conversationally or from a rigorous engineering perspective.",
+            "If you are looking for a conceptual explanation, real-world intuition, or a full mathematical derivation—whether in **Chemical Engineering** (thermodynamics, transport, kinetics, separations, control, safety) or **Mechanical, Electrical, Aerospace, Civil, Materials, or Computer Engineering**—tell me the specific angle or parameters you want to explore and I will walk through it clearly."
+          ].join("\n\n");
+        }
+
+        async function queryGeminiWithBackoff(userMessage) {
+          chatHistory.push({ role: 'user', parts: [{ text: userMessage }] });
+          var apiKey = '';
+          var apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=' + apiKey;
+          var payload = {
+            contents: chatHistory,
+            systemInstruction: {
+              parts: [{ text: systemPrompt }]
+            }
+          };
+
+          var delays = [600, 1200];
+          for (var attempt = 0; attempt <= delays.length; attempt++) {
+            try {
+              var res = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              });
+              if (!res.ok) {
+                throw new Error('HTTP ' + res.status);
+              }
+              var data = await res.json();
+              var replyText = data && data.candidates && data.candidates[0] &&
+                data.candidates[0].content && data.candidates[0].content.parts &&
+                data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+              if (!replyText) {
+                throw new Error('Empty response payload');
+              }
+              chatHistory.push({ role: 'model', parts: [{ text: replyText }] });
+              return replyText;
+            } catch (err) {
+              if (attempt === delays.length) {
+                var fallbackReply = synthesizeLocalChemdynResponse(userMessage);
+                chatHistory.push({ role: 'model', parts: [{ text: fallbackReply }] });
+                return fallbackReply;
+              }
+              await new Promise(function (resolve) { setTimeout(resolve, delays[attempt]); });
+            }
+          }
+        }
+
+        if (form) {
+          form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var question = (input.value || '').trim();
+            if (!question) return;
+
+            input.value = '';
+            input.disabled = true;
+            if (sendBtn) {
+              sendBtn.disabled = true;
+              sendBtn.textContent = 'Thinking...';
+            }
+
+            await appendMessage('user', question, false);
+            var loadingCard = await appendMessage('model', 'Processing...', false);
+
+            try {
+              var answer = await queryGeminiWithBackoff(question);
+              if (loadingCard && loadingCard.parentNode) {
+                loadingCard.parentNode.removeChild(loadingCard);
+              }
+              await appendMessage('model', answer, true);
+            } catch (err) {
+              if (loadingCard && loadingCard.parentNode) {
+                loadingCard.parentNode.removeChild(loadingCard);
+              }
+              await appendMessage('model', synthesizeLocalChemdynResponse(question), true);
+            } finally {
+              input.disabled = false;
+              if (sendBtn) {
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Transmit';
+              }
+              input.focus();
+            }
+          });
+        }
+      }
+
+      function initSmoothReveals() {
+        var articles = document.querySelectorAll('main article');
+        if (!('IntersectionObserver' in window)) return;
+        for (var i = 0; i < articles.length; i++) {
+          articles[i].classList.add('domain-reveal');
+        }
+        var obs = new IntersectionObserver(function (entries) {
+          for (var j = 0; j < entries.length; j++) {
+            if (entries[j].isIntersecting) {
+              entries[j].target.classList.add('is-visible');
+            }
+          }
+        }, { threshold: 0.06 });
+        for (var k = 0; k < articles.length; k++) {
+          obs.observe(articles[k]);
+        }
+      }
+
+      window.addEventListener('load', function () {
+        if (typeof renderMathInElement === 'function') {
+          try {
+            renderMathInElement(document.body, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false },
+                { left: '\\(', right: '\\)', display: false },
+                { left: '\\[', right: '\\]', display: true }
+              ],
+              throwOnError: false
+            });
+          } catch (err) {
+            // Preserve continuity if any math token encounters an error
+          }
+        }
+        initSmoothReveals();
+        bindSimulators();
+        initScenes();
+        animate();
+        initDeltaAI();
+      });
+    })();
+  </script>
+</body>
+</html>
